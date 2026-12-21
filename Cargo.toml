@@ -1,0 +1,22 @@
+[workspace]
+members = ["crates/core", "crates/native"]
+default-members = ["crates/native"]
+resolver = "3"
+
+[workspace.package]
+# Follows the version of Lindera, as lindera-sqlite does.
+version = "7.4.2"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/lindera/lindera-duckdb"
+
+[workspace.dependencies]
+duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
+# The default features, `mmap` and `analysis`, without an embedded dictionary: users point
+# `lindera.yml` at a dictionary they download.
+lindera = "7.4.2"
+lindera_duckdb_core = { path = "crates/core" }
+
+[profile.release]
+lto = true
+strip = true

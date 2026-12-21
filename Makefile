@@ -1,0 +1,72 @@
+.PHONY: clean clean_all dictionary test_dictionary_debug test_dictionary_release
+
+PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+
+EXTENSION_NAME=lindera
+
+# Mark the extension as C_STRUCT_UNSTABLE: DuckDB 2.x requires the _init_c_api_v2 entrypoint.
+# Binaries load only in the exact TARGET_DUCKDB_VERSION, not in newer DuckDB releases.
+USE_UNSTABLE_C_API=1
+CAPI_VERSION=2
+
+# Target DuckDB version
+TARGET_DUCKDB_VERSION=v2.0.1
+
+all: configure debug
+
+# Include makefiles from DuckDB
+include extension-ci-tools/makefiles/c_api_extensions/base.Makefile
+include extension-ci-tools/makefiles/c_api_extensions/rust.Makefile
+
+# Build the native crate rather than the CI tools' Wasm example target. The extension has no Wasm
+# build, because Wasm cannot read a dictionary from the filesystem.
+IS_EXAMPLE=
+TARGET_INFO+=--package lindera_duckdb
+
+configure: venv platform extension_version
+
+debug: build_extension_library_debug build_extension_with_metadata_debug
+release: build_extension_library_release build_extension_with_metadata_release
+
+test: test_debug
+test_debug: test_extension_debug
+test_release: test_extension_release
+
+clean: clean_build clean_rust
+clean_all: clean_configure clean
+	rm -rf .tmp
+
+#############################################
+### Tests with a dictionary
+#############################################
+
+# The tests in test/sql that tokenize text need a dictionary, which the extension does not embed.
+# They run only when LINDERA_TEST_CONFIG_FILE names a configuration file; these targets download
+# a dictionary from the Lindera release, write a configuration file for it, and run the tests.
+LINDERA_VERSION ?= 7.4.2
+LINDERA_DICTIONARY ?= ipadic
+DICTIONARY_ZIP := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
+DICTIONARY_DIR := .tmp/dictionaries/$(LINDERA_VERSION)
+DICTIONARY_PATH := $(DICTIONARY_DIR)/lindera-$(LINDERA_DICTIONARY)
+TEST_CONFIG_FILE := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
+
+$(DICTIONARY_ZIP):
+	mkdir -p .tmp
+	curl -fsSL -o $@.part https://github.com/lindera/lindera/releases/download/v$(LINDERA_VERSION)/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
+	mv $@.part $@
+
+$(DICTIONARY_PATH)/metadata.json: $(DICTIONARY_ZIP)
+	mkdir -p $(DICTIONARY_DIR)
+	unzip -o -q $< -d $(DICTIONARY_DIR)
+	touch $@
+
+$(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
+	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\n' "$(abspath $(DICTIONARY_PATH))" > $@
+
+dictionary: $(TEST_CONFIG_FILE)
+
+test_dictionary_debug: dictionary
+	LINDERA_TEST_CONFIG_FILE="$(abspath $(TEST_CONFIG_FILE))" $(MAKE) test_debug
+
+test_dictionary_release: dictionary
+	LINDERA_TEST_CONFIG_FILE="$(abspath $(TEST_CONFIG_FILE))" $(MAKE) test_release

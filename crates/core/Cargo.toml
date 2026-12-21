@@ -1,0 +1,17 @@
+[package]
+name = "lindera_duckdb_core"
+description = "SQL functions of the DuckDB extension lindera"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+duckdb-neo.workspace = true
+lindera.workspace = true
+
+[dev-dependencies]
+# The unit tests of the tokenizer cache build tokenizers from `embedded://ipadic`. Dev-dependency
+# features apply only to the test targets, so the extension still embeds no dictionary.
+lindera = { workspace = true, features = ["embed-ipadic"] }
