@@ -1,0 +1,1 @@
+# lindera-duckdb
