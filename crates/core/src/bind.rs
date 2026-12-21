@@ -1,4 +1,4 @@
-//! The bind data the functions of the extension share: the tokenizer of the query.
+//! The bind data of the function of the extension: the tokenizer of the query.
 
 use std::path::PathBuf;
 use std::sync::Arc;

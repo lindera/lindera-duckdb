@@ -1,5 +1,5 @@
 # name: test/sql/lindera_dictionary.test
-# description: test the functions of the extension lindera with the IPADIC dictionary
+# description: test the function of the extension lindera with the IPADIC dictionary
 # group: [lindera]
 
 require lindera
@@ -10,47 +10,6 @@ require-env LINDERA_TEST_CONFIG_FILE
 
 statement ok
 SET lindera_config_file = '${LINDERA_TEST_CONFIG_FILE}';
-
-# lindera_split joins the tokens with a space by default
-query T
-SELECT lindera_split('関西国際空港限定トートバッグ');
-----
-関西国際空港 限定 トートバッグ
-
-# and with the separator given
-query T
-SELECT lindera_split('関西国際空港限定トートバッグ', '/');
-----
-関西国際空港/限定/トートバッグ
-
-query T
-SELECT lindera_split('関西国際空港限定トートバッグ', separator := '|');
-----
-関西国際空港|限定|トートバッグ
-
-# An empty string has no tokens
-query I
-SELECT length(lindera_split(''));
-----
-0
-
-# NULL in, NULL out
-query T
-SELECT lindera_split(NULL);
-----
-NULL
-
-query T
-SELECT lindera_split('東京', NULL);
-----
-NULL
-
-query T
-SELECT lindera_split(s) FROM (VALUES (1, '東京'), (2, NULL), (3, '大阪')) v(i, s) ORDER BY i;
-----
-東京
-NULL
-大阪
 
 # lindera_tokenize returns the surface, the byte offsets, and the details of each token
 query IIIT
@@ -65,20 +24,29 @@ SELECT typeof(lindera_tokenize('東京'));
 ----
 STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]
 
+# An empty string has no tokens
 query I
 SELECT len(lindera_tokenize(''));
 ----
 0
 
+# NULL in, NULL out, row by row
 query T
-SELECT lindera_tokenize(s) IS NULL FROM (VALUES (1, '東京'), (2, NULL)) v(i, s) ORDER BY i;
+SELECT lindera_tokenize(s) IS NULL FROM (VALUES (1, '東京'), (2, NULL), (3, '大阪')) v(i, s) ORDER BY i;
 ----
 false
 true
+false
+
+# The surfaces joined by spaces, which is how the full-text search below uses the function
+query T
+SELECT array_to_string([t.surface FOR t IN lindera_tokenize('関西国際空港限定トートバッグ')], ' ');
+----
+関西国際空港 限定 トートバッグ
 
 # Inputs spanning several data chunks (STANDARD_VECTOR_SIZE = 2048)
 query II
-SELECT count(*), count(DISTINCT lindera_split('東京' || i::VARCHAR)) FROM range(5000) t(i);
+SELECT count(*), count(DISTINCT array_to_string([t.surface FOR t IN lindera_tokenize('東京' || i::VARCHAR)], ' ')) FROM range(5000) t(i);
 ----
 5000	5000
 
@@ -87,7 +55,7 @@ SELECT sum(len(lindera_tokenize('東京に行く' || i::VARCHAR))) FROM range(50
 ----
 20000
 
-# Full-text search: index a column made with lindera_split, and split the query the same way
+# Full-text search: index the surfaces joined by spaces, and tokenize the query the same way
 statement ok
 INSTALL fts;
 
@@ -96,7 +64,7 @@ LOAD fts;
 
 statement ok
 CREATE TABLE docs AS
-SELECT id, body, lindera_split(body) AS body_tokens
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
 FROM (VALUES
   (1, '関西国際空港限定トートバッグを買った。'),
   (2, '東京国際空港で限定のお土産を買った。'),
@@ -109,7 +77,7 @@ PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords
 
 # Documents with any of the terms, best first
 query I
-SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, lindera_split('東京 限定')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
 ----
 2
 1
@@ -117,12 +85,12 @@ SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, lindera_split('東京 �
 
 # Documents with every term
 query I
-SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, lindera_split('東京 限定'), conjunctive := 1) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' '), conjunctive := 1) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
 ----
 2
 
 # A compound in the query is split as the indexed text was
 query I
-SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, lindera_split('全文検索')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('全文検索')], ' ')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
 ----
 4

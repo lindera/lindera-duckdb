@@ -2,11 +2,11 @@
 
 A DuckDB extension that tokenizes text with [Lindera](https://github.com/lindera/lindera), a morphological analyzer for Japanese, Korean, and Chinese.
 
-DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its built-in tokenizers, which split text on whitespace and punctuation. Japanese, Korean, and Chinese text has no spaces between words, so `lindera` splits it into words before `fts` sees it:
+DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its built-in tokenizers, which split text on whitespace and punctuation. Japanese, Korean, and Chinese text has no spaces between words, so the words that `lindera_tokenize` finds are joined by spaces before `fts` sees them:
 
-1. Make a column of the text split into space-separated words with `lindera_split`
+1. Make a column of the surfaces of the tokens joined by spaces
 2. Build an FTS index on that column
-3. Split the query the same way before passing it to `match_bm25()`
+3. Tokenize the query the same way before passing it to `match_bm25()`
 
 The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it.
 
@@ -64,17 +64,18 @@ When the setting is empty, the extension reads the file that the environment var
 
 The extension builds a tokenizer from a configuration file once and shares it across queries. Editing the configuration file makes the next query build a new tokenizer. Changes to the dictionary files themselves are not detected: restart DuckDB after replacing a dictionary.
 
-## Functions
+## Function
 
 | Function | Result |
 | --- | --- |
-| `lindera_split(text, separator := ' ')` | `VARCHAR`: the surfaces of the tokens joined by `separator` |
 | `lindera_tokenize(text)` | `STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]`: the surface, the byte offsets in `text`, and the details of each token |
 
-Both return NULL for NULL arguments. The examples below use the IPADIC dictionary with the configuration file above.
+It returns NULL for NULL. The extension adds no function that Lindera does not have; build anything else from the result in SQL. The examples below use the IPADIC dictionary with the configuration file above.
+
+The surfaces joined by spaces, which the full-text search below indexes:
 
 ```sql
-SELECT lindera_split('関西国際空港限定トートバッグ') AS tokens;
+SELECT array_to_string([t.surface FOR t IN lindera_tokenize('関西国際空港限定トートバッグ')], ' ') AS tokens;
 ```
 
 ```text
@@ -83,19 +84,6 @@ SELECT lindera_split('関西国際空港限定トートバッグ') AS tokens;
 │            varchar             │
 ├────────────────────────────────┤
 │ 関西国際空港 限定 トートバッグ │
-└────────────────────────────────┘
-```
-
-```sql
-SELECT lindera_split('関西国際空港限定トートバッグ', '/') AS tokens;
-```
-
-```text
-┌────────────────────────────────┐
-│             tokens             │
-│            varchar             │
-├────────────────────────────────┤
-│ 関西国際空港/限定/トートバッグ │
 └────────────────────────────────┘
 ```
 
@@ -119,14 +107,14 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 
 ## Full-text search
 
-Store the text split by `lindera_split` next to the original:
+Store the surfaces of the tokens, joined by spaces, next to the original text:
 
 ```sql
 INSTALL fts;
 LOAD fts;
 
 CREATE TABLE docs AS
-SELECT id, body, lindera_split(body) AS body_tokens
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
 FROM (VALUES
   (1, '関西国際空港限定トートバッグを買った。'),
   (2, '東京国際空港で限定のお土産を買った。'),
@@ -135,18 +123,18 @@ FROM (VALUES
 ) AS v(id, body);
 ```
 
-Build the FTS index on the split column. Turn off stemming and the English stopwords, which do not apply to the words Lindera makes:
+Build the FTS index on that column. Turn off stemming and the English stopwords, which do not apply to the words Lindera makes:
 
 ```sql
 PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0);
 ```
 
-Split the query with the same configuration and rank the documents that contain any of its words:
+Tokenize the query the same way and rank the documents that contain any of its words:
 
 ```sql
 SELECT id, body, score
 FROM (
-  SELECT id, body, fts_main_docs.match_bm25(id, lindera_split('東京 限定')) AS score
+  SELECT id, body, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score
   FROM docs
 )
 WHERE score IS NOT NULL
@@ -169,7 +157,7 @@ With `conjunctive := 1`, only the documents that contain every word:
 ```sql
 SELECT id, body, score
 FROM (
-  SELECT id, body, fts_main_docs.match_bm25(id, lindera_split('東京 限定'), conjunctive := 1) AS score
+  SELECT id, body, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' '), conjunctive := 1) AS score
   FROM docs
 )
 WHERE score IS NOT NULL
@@ -187,7 +175,7 @@ ORDER BY score DESC;
 
 Keep in mind:
 
-- Index and search with the same configuration file; a query split differently from the index does not match
+- Index and search with the same configuration file; a query tokenized differently from the index does not match
 - The FTS index is not updated when the table changes; build it again after changing the indexed rows
 - The default `ignore` pattern of `create_fts_index` removes ASCII digits and punctuation from the indexed words; pass `ignore` to keep them
 

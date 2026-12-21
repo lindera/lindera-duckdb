@@ -1,7 +1,7 @@
 //! A process-wide cache of tokenizers, keyed by their configuration file.
 //!
-//! Building a tokenizer reads the configuration file and loads its dictionary, so the functions of
-//! the extension share one tokenizer per file across queries, connections, and threads. An entry
+//! Building a tokenizer reads the configuration file and loads its dictionary, so the function of
+//! the extension shares one tokenizer per file across queries, connections, and threads. An entry
 //! is rebuilt when the modification time of its configuration file changes. Changes to the
 //! dictionary files themselves are not detected.
 

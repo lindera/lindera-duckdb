@@ -80,7 +80,7 @@ impl CustomOptionCallbacks for ConfigFileOption {
 pub(crate) fn register(extension: &Extension) -> Result<()> {
     CustomOptionBuilder::new(
         CONFIG_FILE_SETTING,
-        "The Lindera configuration file (lindera.yml) of the functions of the extension lindera. When empty, LINDERA_CONFIG_FILE is used",
+        "The Lindera configuration file (lindera.yml) of the function lindera_tokenize. When empty, LINDERA_CONFIG_FILE is used",
         String::logical_type(extension)?,
         ConfigFileOption,
     )
