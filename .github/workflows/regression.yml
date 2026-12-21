@@ -1,0 +1,129 @@
+name: Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  format:
+    name: Format
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+          components: rustfmt, clippy
+
+      - name: Check format
+        run: cargo fmt --all -- --check
+
+  test:
+    name: Test
+    needs: [format]
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+            skip_test_run: true
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      # extension-ci-tools, a submodule, holds the Makefiles and the scripts that build the extension.
+      - name: Run checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+          components: rustfmt, clippy
+
+      # The unit tests of the tokenizer cache embed IPADIC through a dev-dependency feature.
+      - name: Run test
+        run: cargo test --target "${{ matrix.platform.target }}" ${{ matrix.platform.skip_test_run == true && '--no-run' || '' }}
+
+      # `make configure` installs DuckDB and the SQLLogicTest runner for Python into a venv.
+      - name: Install Python
+        if: matrix.platform.skip_test_run != true
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The extension is the library with the metadata that DuckDB checks on LOAD, which `make
+      # release` appends. Windows has `python`, not `python3`.
+      - name: Build extension
+        if: matrix.platform.skip_test_run != true
+        shell: bash
+        env:
+          PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        run: |
+          make configure
+          make release
+
+      # The SQL tests load the extension into DuckDB, without a dictionary and with the IPADIC
+      # dictionary of the Lindera release, which the target downloads.
+      - name: Load extension into DuckDB
+        if: matrix.platform.skip_test_run != true
+        shell: bash
+        env:
+          PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+        run: make test_dictionary_release
+
+  # clippy on all targets and rustdoc, both with warnings as errors. What they check does not
+  # depend on the platform, so one platform is enough. The targets of the Makefile hold the
+  # commands, so that they run the same locally.
+  lint:
+    name: Lint
+    needs: [format]
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          components: clippy
+
+      - name: Run clippy
+        run: make lint
+
+      - name: Check documentation
+        run: make check-docs

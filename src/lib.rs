@@ -1,0 +1,42 @@
+//! The SQL function of the DuckDB extension `lindera`, which tokenizes text with
+//! [Lindera](https://github.com/lindera/lindera).
+//!
+//! | Item | Kind | Result |
+//! |---|---|---|
+//! | [`tokenize`] | scalar function `lindera_tokenize(text)` | a list of structs with the surface, the byte offsets, and the details of each token |
+//! | [`config`] | setting `lindera_config_file` | the Lindera configuration file (`lindera.yml`) of the function |
+//!
+//! The extension adds no function that Lindera does not have: `lindera_tokenize` exposes the
+//! `tokenize` of a Lindera tokenizer, and SQL builds anything else from its result. For DuckDB's
+//! `fts` extension, which splits text on whitespace, the surfaces joined by spaces make the
+//! indexed column and the query:
+//!
+//! ```sql
+//! SELECT array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') FROM docs;
+//! ```
+//!
+//! The function reads the configuration file that the setting names, or, when it is empty, the
+//! file that the environment variable `LINDERA_CONFIG_FILE` names. The extension embeds no
+//! dictionary: the configuration file points at one on the filesystem.
+
+use duckdb_neo::{Result, duckdb_entrypoint_c_api_v2, extension::Extension};
+
+pub mod bind;
+pub mod cache;
+pub mod config;
+pub mod tokenize;
+
+/// The category every function of this extension is documented under in `duckdb_functions()`.
+pub const CATEGORY: &str = "lindera";
+
+/// Registers the setting and the function of the extension when DuckDB loads it.
+///
+/// # Errors
+///
+/// Fails when DuckDB refuses a registration.
+#[duckdb_entrypoint_c_api_v2(extension_name = "lindera", api_version = "2.0.1")]
+pub fn entrypoint(extension: &Extension) -> Result<()> {
+    config::register(extension)?;
+    tokenize::register(extension)?;
+    Ok(())
+}

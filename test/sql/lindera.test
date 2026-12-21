@@ -1,0 +1,52 @@
+# name: test/sql/lindera.test
+# description: test the extension lindera without a dictionary
+# group: [lindera]
+
+# Before the extension is loaded, its function does not exist
+statement error
+SELECT lindera_tokenize('東京');
+----
+Catalog Error: Scalar Function with name lindera_tokenize does not exist!
+
+require lindera
+
+# The function is registered and documented, and the extension adds no other function
+query TTT
+SELECT function_name, parameters, return_type FROM duckdb_functions() WHERE function_name LIKE 'lindera%' ORDER BY function_name;
+----
+lindera_tokenize	[text]	STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]
+
+# The setting is empty by default
+query T
+SELECT current_setting('lindera_config_file');
+----
+(empty)
+
+# Without the setting and LINDERA_CONFIG_FILE, a query fails and says how to configure the extension
+statement error
+SELECT lindera_tokenize('東京');
+----
+lindera: no configuration file; run SET lindera_config_file = '<path>' or set LINDERA_CONFIG_FILE
+
+# A configuration file that does not exist
+statement ok
+SET lindera_config_file = 'test/sql/missing.yml';
+
+query T
+SELECT current_setting('lindera_config_file');
+----
+test/sql/missing.yml
+
+statement error
+SELECT lindera_tokenize('東京');
+----
+lindera: cannot read the configuration file test/sql/missing.yml
+
+# RESET restores the empty default
+statement ok
+RESET lindera_config_file;
+
+query T
+SELECT current_setting('lindera_config_file');
+----
+(empty)

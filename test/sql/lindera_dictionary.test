@@ -1,0 +1,96 @@
+# name: test/sql/lindera_dictionary.test
+# description: test the function of the extension lindera with the IPADIC dictionary
+# group: [lindera]
+
+require lindera
+
+# The configuration file of the tests, which `make test_dictionary_release` writes for the IPADIC
+# dictionary of the Lindera release. Without it, this file is skipped.
+require-env LINDERA_TEST_CONFIG_FILE
+
+statement ok
+SET lindera_config_file = '${LINDERA_TEST_CONFIG_FILE}';
+
+# lindera_tokenize returns the surface, the byte offsets, and the details of each token
+query IIIT
+SELECT t.surface, t.byte_start, t.byte_end, t.details FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
+----
+東京	0	6	[名詞, 固有名詞, 地域, 一般, *, *, 東京, トウキョウ, トーキョー]
+に	6	9	[助詞, 格助詞, 一般, *, *, *, に, ニ, ニ]
+行く	9	15	[動詞, 自立, *, *, 五段・カ行促音便, 基本形, 行く, イク, イク]
+
+query T
+SELECT typeof(lindera_tokenize('東京'));
+----
+STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]
+
+# An empty string has no tokens
+query I
+SELECT len(lindera_tokenize(''));
+----
+0
+
+# NULL in, NULL out, row by row
+query T
+SELECT lindera_tokenize(s) IS NULL FROM (VALUES (1, '東京'), (2, NULL), (3, '大阪')) v(i, s) ORDER BY i;
+----
+false
+true
+false
+
+# The surfaces joined by spaces, which is how the full-text search below uses the function
+query T
+SELECT array_to_string([t.surface FOR t IN lindera_tokenize('関西国際空港限定トートバッグ')], ' ');
+----
+関西国際空港 限定 トートバッグ
+
+# Inputs spanning several data chunks (STANDARD_VECTOR_SIZE = 2048)
+query II
+SELECT count(*), count(DISTINCT array_to_string([t.surface FOR t IN lindera_tokenize('東京' || i::VARCHAR)], ' ')) FROM range(5000) t(i);
+----
+5000	5000
+
+query I
+SELECT sum(len(lindera_tokenize('東京に行く' || i::VARCHAR))) FROM range(5000) t(i);
+----
+20000
+
+# Full-text search: index the surfaces joined by spaces, and tokenize the query the same way
+statement ok
+INSTALL fts;
+
+statement ok
+LOAD fts;
+
+statement ok
+CREATE TABLE docs AS
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+FROM (VALUES
+  (1, '関西国際空港限定トートバッグを買った。'),
+  (2, '東京国際空港で限定のお土産を買った。'),
+  (3, '関西の空港から東京へ飛んだ。'),
+  (4, '大阪で全文検索の実験をした。')
+) AS v(id, body);
+
+statement ok
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0);
+
+# Documents with any of the terms, best first
+query I
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+----
+2
+1
+3
+
+# Documents with every term
+query I
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' '), conjunctive := 1) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+----
+2
+
+# A compound in the query is split as the indexed text was
+query I
+SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('全文検索')], ' ')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
+----
+4

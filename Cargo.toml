@@ -1,0 +1,29 @@
+[package]
+name = "lindera-duckdb"
+description = "DuckDB extension that tokenizes text with Lindera"
+# Follows the version of Lindera, as lindera-sqlite does.
+version = "7.4.2"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/lindera/lindera-duckdb"
+publish = false
+
+[lib]
+# The build tooling of extension-ci-tools expects `lib<extension name>.so`.
+name = "lindera"
+crate-type = ["cdylib"]
+
+[dependencies]
+duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
+# The default features, `mmap` and `analysis`, without an embedded dictionary: users point
+# `lindera.yml` at a dictionary they download.
+lindera = "7.4.2"
+
+[dev-dependencies]
+# The unit tests of the tokenizer cache build tokenizers from `embedded://ipadic`. Dev-dependency
+# features apply only to the test targets, so the extension still embeds no dictionary.
+lindera = { version = "7.4.2", features = ["embed-ipadic"] }
+
+[profile.release]
+lto = true
+strip = true

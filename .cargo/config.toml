@@ -1,0 +1,4 @@
+# Link the C runtime statically on Windows, as extension-template-rs does, so that the extension
+# does not depend on the Visual C++ runtime of the machine that loads it.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-Ctarget-feature=+crt-static"]
