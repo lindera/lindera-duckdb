@@ -74,9 +74,11 @@ $(DICTIONARY_ZIP):
 	curl -fsSL -o $@.part https://github.com/lindera/lindera/releases/download/v$(LINDERA_VERSION)/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
 	mv $@.part $@
 
-$(DICTIONARY_PATH)/metadata.json: $(DICTIONARY_ZIP)
+# The Python of the venv that `make configure` makes unpacks the archive: the Git Bash of the
+# Windows runners has no unzip.
+$(DICTIONARY_PATH)/metadata.json: $(DICTIONARY_ZIP) | configure/venv
 	mkdir -p $(DICTIONARY_DIR)
-	unzip -o -q $< -d $(DICTIONARY_DIR)
+	$(PYTHON_VENV_BIN) -m zipfile -e $< $(DICTIONARY_DIR)
 	touch $@
 
 $(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
