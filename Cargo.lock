@@ -781,6 +781,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "lindera-duckdb"
+version = "7.4.2"
+dependencies = [
+ "duckdb-neo",
+ "lindera",
+]
+
+[[package]]
 name = "lindera-ipadic"
 version = "7.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -805,22 +813,6 @@ dependencies = [
  "strum",
  "strum_macros",
  "url",
-]
-
-[[package]]
-name = "lindera_duckdb"
-version = "7.4.2"
-dependencies = [
- "duckdb-neo",
- "lindera_duckdb_core",
-]
-
-[[package]]
-name = "lindera_duckdb_core"
-version = "7.4.2"
-dependencies = [
- "duckdb-neo",
- "lindera",
 ]
 
 [[package]]

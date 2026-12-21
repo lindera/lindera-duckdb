@@ -1,0 +1,205 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: Format
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+          components: rustfmt, clippy
+
+      - name: Check format
+        run: cargo fmt --all -- --check
+
+  test:
+    name: Test
+    needs: [format]
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+            skip_test_run: true
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+          components: rustfmt, clippy
+
+      - name: Run test
+        run: cargo test --target "${{ matrix.platform.target }}" ${{ matrix.platform.skip_test_run == true && '--no-run' || '' }}
+
+  create-release:
+    name: Create release
+    needs: [test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # The release stays a draft until publish-release, so that it is never public without its
+      # archives. A release that exists, from an earlier run for the tag, is left as it is.
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft); then
+            echo "Release $TAG exists (draft: $draft)."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Release $TAG" --generate-notes
+          fi
+
+  build:
+    name: Build
+    needs: [create-release]
+    strategy:
+      matrix:
+        # `duckdb_platform` is the platform that DuckDB checks in the metadata of the extension on
+        # LOAD. The extension embeds no dictionary, so each platform has one archive.
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            duckdb_platform: linux_amd64
+            archive: .zip
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            duckdb_platform: linux_arm64
+            archive: .zip
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            duckdb_platform: osx_arm64
+            archive: .zip
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+            duckdb_platform: osx_amd64
+            archive: .zip
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            duckdb_platform: windows_amd64
+            archive: .zip
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+            duckdb_platform: windows_arm64
+            archive: .zip
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    permissions:
+      contents: write
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+          components: rustfmt, clippy
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # DUCKDB_PLATFORM names the platform instead of detecting the one of the runner, so that the
+      # extension for Windows on Arm is built on an x86_64 runner (see the Makefile).
+      - name: Compile
+        shell: bash
+        env:
+          PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
+          DUCKDB_PLATFORM: ${{ matrix.platform.duckdb_platform }}
+        run: |
+          make configure
+          make release
+
+      - name: Create artifact for Linux
+        if: runner.os == 'Linux'
+        run: zip --junk-paths lindera-duckdb-${{ matrix.platform.target }}-${{ github.ref_name }}${{ matrix.platform.archive }} build/release/lindera.duckdb_extension
+
+      - name: Create artifact for Windows
+        if: runner.os == 'Windows'
+        run: powershell Compress-Archive -DestinationPath lindera-duckdb-${{ matrix.platform.target }}-${{ github.ref_name }}${{ matrix.platform.archive }} -Path build/release/lindera.duckdb_extension
+
+      - name: Create artifact for OSX
+        if: runner.os == 'macOS'
+        run: zip --junk-paths lindera-duckdb-${{ matrix.platform.target }}-${{ github.ref_name }}${{ matrix.platform.archive }} build/release/lindera.duckdb_extension
+
+      # The archive goes to the draft release. A release that is already public keeps the archives
+      # it was published with: when this job runs again for it, it uploads nothing.
+      - name: Upload artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          ARCHIVE: lindera-duckdb-${{ matrix.platform.target }}-${{ github.ref_name }}${{ matrix.platform.archive }}
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [ "$draft" != "true" ]; then
+            echo "::notice::Release $TAG is already public: its archives are left as they are."
+            exit 0
+          fi
+          gh release upload "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --clobber
+
+  publish-release:
+    name: Publish release
+    # The release becomes public, and the latest, with every archive on it. A release that is
+    # already public is left as it is, so that running this workflow again for an older tag does
+    # not take Latest from a newer release.
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [ "$draft" != "true" ]; then
+            echo "::notice::Release $TAG is already public: it is left as it is."
+            exit 0
+          fi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

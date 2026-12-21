@@ -191,7 +191,7 @@ runs the SQL tests in `test/sql`. The tests that tokenize text need a dictionary
 make test_dictionary_release
 ```
 
-downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. The Rust unit tests run with `cargo test --workspace`.
+downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. The Rust unit tests run with `cargo test`.
 
 ## License
 

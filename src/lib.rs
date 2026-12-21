@@ -19,7 +19,7 @@
 //! file that the environment variable `LINDERA_CONFIG_FILE` names. The extension embeds no
 //! dictionary: the configuration file points at one on the filesystem.
 
-use duckdb_neo::{Result, extension::Extension};
+use duckdb_neo::{Result, duckdb_entrypoint_c_api_v2, extension::Extension};
 
 pub mod bind;
 pub mod cache;
@@ -29,12 +29,13 @@ pub mod tokenize;
 /// The category every function of this extension is documented under in `duckdb_functions()`.
 pub const CATEGORY: &str = "lindera";
 
-/// Registers the setting and the function of the extension.
+/// Registers the setting and the function of the extension when DuckDB loads it.
 ///
 /// # Errors
 ///
 /// Fails when DuckDB refuses a registration.
-pub fn register(extension: &Extension) -> Result<()> {
+#[duckdb_entrypoint_c_api_v2(extension_name = "lindera", api_version = "2.0.1")]
+pub fn entrypoint(extension: &Extension) -> Result<()> {
     config::register(extension)?;
     tokenize::register(extension)?;
     Ok(())
