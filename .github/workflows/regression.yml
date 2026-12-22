@@ -19,8 +19,11 @@ jobs:
         toolchain: [stable]
     runs-on: ${{ matrix.platform.runner }}
     steps:
+      # The Makefile includes the Makefiles of extension-ci-tools, a submodule.
       - name: Run checkout
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -30,7 +33,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Check format
-        run: cargo fmt --all -- --check
+        run: make check-format
 
   test:
     name: Test
@@ -79,24 +82,24 @@ jobs:
           python-version: "3.12"
 
       # The extension is the library with the metadata that DuckDB checks on LOAD, which `make
-      # release` appends. Windows has `python`, not `python3`.
+      # build` appends after `make configure` and `make release`. Windows has `python`, not
+      # `python3`.
       - name: Build extension
         if: matrix.platform.skip_test_run != true
         shell: bash
         env:
           PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
-        run: |
-          make configure
-          make release
+        run: make build
 
       # The SQL tests load the extension into DuckDB, without a dictionary and with the IPADIC
-      # dictionary of the Lindera release, which the target downloads.
+      # dictionary of the Lindera release, which the target downloads. `make e2e-release` builds
+      # the extension again first, and cargo finds the build of the step above up to date.
       - name: Load extension into DuckDB
         if: matrix.platform.skip_test_run != true
         shell: bash
         env:
           PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
-        run: make test_dictionary_release
+        run: make e2e-release
 
   # clippy on all targets and rustdoc, both with warnings as errors. What they check does not
   # depend on the platform, so one platform is enough. The targets of the Makefile hold the
@@ -127,3 +130,8 @@ jobs:
 
       - name: Check documentation
         run: make check-docs
+
+      # help lists the targets with awk. This runs it with the awk of the Ubuntu runner, which is
+      # not the awk of macOS.
+      - name: List the targets
+        run: make help

@@ -17,9 +17,10 @@ The extension is built with the tooling of [extension-template-rs](https://githu
 ```sh
 git clone --recurse-submodules https://github.com/lindera/lindera-duckdb.git
 cd lindera-duckdb
-make configure
-make release
+make build
 ```
+
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets in sections: those that [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has too, with the same names and descriptions, those of lindera-duckdb only, and those of extension-ci-tools.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
@@ -181,17 +182,25 @@ Keep in mind:
 
 ## Test
 
-```sh
-make test_release
-```
-
-runs the SQL tests in `test/sql`. The tests that tokenize text need a dictionary and are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+Run the tests of the crate, and load the built extension into DuckDB to run the SQL tests in `test/sql`:
 
 ```sh
-make test_dictionary_release
+make test
+make e2e
 ```
 
-downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. The Rust unit tests run with `cargo test`.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+
+## Lint
+
+Format the code, then check the format, run clippy on all targets, and check the documentation of the public and the private items with rustdoc, the last two with warnings as errors, as the CI does:
+
+```sh
+make format
+make check-format
+make lint
+make check-docs
+```
 
 ## License
 

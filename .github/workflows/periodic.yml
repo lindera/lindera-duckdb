@@ -16,8 +16,11 @@ jobs:
         toolchain: [stable]
     runs-on: ${{ matrix.platform.runner }}
     steps:
+      # The Makefile includes the Makefiles of extension-ci-tools, a submodule.
       - name: Run checkout
         uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Install toolchain
         uses: dtolnay/rust-toolchain@v1
@@ -27,7 +30,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Check format
-        run: cargo fmt --all -- --check
+        run: make check-format
 
   test:
     name: Test
