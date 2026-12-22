@@ -17,11 +17,10 @@ The extension is built with the tooling of [extension-template-rs](https://githu
 ```sh
 git clone --recurse-submodules https://github.com/lindera/lindera-duckdb.git
 cd lindera-duckdb
-make configure
-make release
+make build
 ```
 
-The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target.
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets, as in lindera-sqlite.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
@@ -183,17 +182,31 @@ Keep in mind:
 
 ## Test
 
+Run the unit tests, and load the built extension into DuckDB to run the SQL tests in `test/sql`:
+
 ```sh
-make test_release
+make test
+make e2e
 ```
 
-runs the SQL tests in `test/sql`. The tests that tokenize text need a dictionary and are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. To run the SQL tests on the release build, as the CI does:
 
 ```sh
+make build
 make test_dictionary_release
 ```
 
-downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. The Rust unit tests run with `cargo test`.
+`make test_release` runs them without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+
+## Lint
+
+Format the code (the CI checks it with `cargo fmt --all -- --check`), run clippy on all targets, and check the documentation with rustdoc, both with warnings as errors, as the CI does:
+
+```sh
+make format
+make lint
+make check-docs
+```
 
 ## License
 
