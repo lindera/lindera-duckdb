@@ -1,11 +1,8 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean_all format lint check-docs build test e2e tag help configure debug release test_debug test_release dictionary test_dictionary_debug test_dictionary_release
+.PHONY: clean clean-all format check-format lint check-docs build test e2e e2e-release tag help configure debug release test_debug test_release dictionary
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-
-# The version of the crate, which tag makes a tag of. Set with ?=, it is expanded when tag uses it.
-LINDERA_DUCKDB_VERSION ?= $(shell cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera-duckdb") | .version')
 
 EXTENSION_NAME=lindera
 
@@ -51,11 +48,14 @@ endif
 # extension. The text after ## on the line of a target is what help shows for it.
 
 clean: clean_build clean_rust ## Remove build and the build of Cargo
-clean_all: clean_configure clean ## Also remove configure and the dictionaries in .tmp
+clean-all: clean_configure clean ## Also remove configure and the dictionaries in .tmp
 	rm -rf .tmp
 
 format: ## Format the code
 	cargo fmt
+
+check-format: ## Check the format of the code, as the CI does
+	cargo fmt --all -- --check
 
 lint: ## Run clippy on all targets, with warnings as errors
 	cargo clippy --all-targets --locked -- -D warnings
@@ -72,20 +72,33 @@ build: ## Build the extension into build/release/lindera.duckdb_extension
 test: ## Run the unit tests
 	cargo test --locked
 
-e2e: ## Build the extension, load it into DuckDB, and run the SQL tests with the IPADIC dictionary
+# e2e and e2e-release run the SQL tests with the dictionary that dictionary downloads. The tests
+# that tokenize text run only when LINDERA_TEST_CONFIG_FILE names a configuration file.
+e2e: ## Build the extension in build/debug, load it into DuckDB, and run the SQL tests with the IPADIC dictionary
 	$(MAKE) configure
 	$(MAKE) debug
-	$(MAKE) test_dictionary_debug
+	$(MAKE) dictionary
+	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_debug
 
+e2e-release: ## Do what e2e does with the release build in build/release, as the CI does
+	$(MAKE) configure
+	$(MAKE) release
+	$(MAKE) dictionary
+	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_release
+
+# tag reads the version once, in the shell, and stops when cargo or jq gives no version, rather
+# than make the tag v.
 tag: ## Make a new tag for the current version, which starts the Release workflow
-	git tag v$(LINDERA_DUCKDB_VERSION)
-	git push origin v$(LINDERA_DUCKDB_VERSION)
+	version=$$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "lindera-duckdb") | .version') && \
+	if [ -z "$$version" ]; then echo "tag: no version of lindera-duckdb in cargo metadata" >&2; exit 1; fi && \
+	git tag "v$$version" && \
+	git push origin "v$$version"
 
-# help reads this Makefile only: grep prefixes each line with the name of its file when it reads
-# the included makefiles too, and awk would then take the file name for the target.
+# help reads this Makefile only, not the included makefiles, and takes the width of the column of
+# the names from the longest name.
 help: ## Show help
 	@echo "Available targets:"
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-24s %s\n", $$1, $$2}'
+	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_-]+:.*## / { name[++n] = $$1; desc[n] = $$2; if (length($$1) > w) w = length($$1) } END { for (i = 1; i <= n; i++) printf "  %-" w "s  %s\n", name[i], desc[i] }' $(firstword $(MAKEFILE_LIST))
 
 #############################################
 ### Targets of extension-ci-tools
@@ -106,8 +119,8 @@ test_release: test_extension_release ## Run the SQL tests on build/release; thos
 #############################################
 
 # The tests in test/sql that tokenize text need a dictionary, which the extension does not embed.
-# They run only when LINDERA_TEST_CONFIG_FILE names a configuration file; these targets download
-# a dictionary from the Lindera release, write a configuration file for it, and run the tests.
+# dictionary downloads a dictionary from the Lindera release and writes a configuration file for
+# it, which e2e and e2e-release name in LINDERA_TEST_CONFIG_FILE.
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
 # (/d/a/...) is not a path that the extension can open on Windows.
 LINDERA_VERSION ?= 7.4.2
@@ -133,9 +146,3 @@ $(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
 	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\n' "$(DICTIONARY_PATH)" > $@
 
 dictionary: $(TEST_CONFIG_FILE) ## Download the IPADIC dictionary into .tmp and write a configuration file for it
-
-test_dictionary_debug: dictionary ## Run every SQL test on build/debug with the dictionary
-	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_debug
-
-test_dictionary_release: dictionary ## Run every SQL test on build/release with the dictionary
-	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_release

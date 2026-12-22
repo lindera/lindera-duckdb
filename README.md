@@ -189,21 +189,15 @@ make test
 make e2e
 ```
 
-`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. To run the SQL tests on the release build, as the CI does:
-
-```sh
-make build
-make test_dictionary_release
-```
-
-`make test_release` runs them without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
 
 ## Lint
 
-Format the code (the CI checks it with `cargo fmt --all -- --check`), run clippy on all targets, and check the documentation with rustdoc, both with warnings as errors, as the CI does:
+Format the code, then check the format, run clippy on all targets, and check the documentation with rustdoc, the last two with warnings as errors, as the CI does:
 
 ```sh
 make format
+make check-format
 make lint
 make check-docs
 ```

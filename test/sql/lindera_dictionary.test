@@ -4,8 +4,9 @@
 
 require lindera
 
-# The configuration file of the tests, which `make test_dictionary_release` writes for the IPADIC
-# dictionary of the Lindera release. Without it, this file is skipped.
+# The configuration file of the tests, which `make dictionary` writes for the IPADIC dictionary of
+# the Lindera release, and which `make e2e` and `make e2e-release` name. Without it, this file is
+# skipped.
 require-env LINDERA_TEST_CONFIG_FILE
 
 statement ok
