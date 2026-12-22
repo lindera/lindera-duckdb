@@ -1,0 +1,4 @@
+# IPADIC inside the extension, for `make test-features`.
+segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"

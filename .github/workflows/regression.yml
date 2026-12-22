@@ -92,8 +92,9 @@ jobs:
         run: make build
 
       # The SQL tests load the extension into DuckDB, without a dictionary and with the IPADIC
-      # dictionary of the Lindera release, which the target downloads. `make e2e-release` builds
-      # the extension again first, and cargo finds the build of the step above up to date.
+      # dictionary and the model of the dependency filter of the Lindera release, which the target
+      # downloads. `make e2e-release` builds the extension again first, and cargo finds the build of
+      # the step above up to date.
       - name: Load extension into DuckDB
         if: matrix.platform.skip_test_run != true
         shell: bash
@@ -101,9 +102,44 @@ jobs:
           PYTHON_BIN: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
         run: make e2e-release
 
-  # clippy on all targets and rustdoc, both with warnings as errors. What they check does not
-  # depend on the platform, so one platform is enough. The targets of the Makefile hold the
-  # commands, so that they run the same locally.
+  # The tests of the embedded dictionaries, and of the dependency filter with its embedded model,
+  # are behind the features they need. What they check does not depend on the platform, and the job
+  # above checks the extension itself on every platform, so one platform is enough. make
+  # test-features runs them, as it does locally, for the host, which is the target of the matrix.
+  test-features:
+    name: Test features
+    needs: [format]
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          target: ${{ matrix.platform.target }}
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The unit tests, and the SQL tests on an extension that embeds the dictionaries.
+      - name: Run test
+        run: make test-features
+
+  # clippy on all targets, with the features of each of the two jobs of tests above, and rustdoc,
+  # both with warnings as errors. What they check does not depend on the platform, so one platform
+  # is enough. The targets of the Makefile hold the commands, so that they run the same locally.
   lint:
     name: Lint
     needs: [format]
@@ -127,6 +163,9 @@ jobs:
 
       - name: Run clippy
         run: make lint
+
+      - name: Run clippy with the features of the tests of the configurations
+        run: make lint-features
 
       - name: Check documentation
         run: make check-docs

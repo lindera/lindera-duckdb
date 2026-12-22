@@ -1,7 +1,9 @@
-//! `lindera_tokenize(text)`: the tokens of `text` with their byte offsets and details.
+//! `lindera_tokenize(text)`: the tokens of `text` with their byte offsets, details, and
+//! dependencies.
 //!
 //! The result is a `LIST` of `STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT,
-//! details VARCHAR[])`, one element per token, which `unnest` turns into rows.
+//! details VARCHAR[], dependency STRUCT(sentence UINTEGER, bunsetsu UINTEGER, head UINTEGER,
+//! role VARCHAR, score DOUBLE))`, one element per token, which `unnest` turns into rows.
 
 use duckdb_neo::{
     AsDuckDB, DuckDBType, Result,
@@ -17,12 +19,43 @@ use duckdb_neo::{
     vector::{Unknown, Vector},
 };
 use lindera::analysis::tokenizer::Tokenizer;
+use lindera::token::TokenDependency;
 
 use crate::CATEGORY;
 use crate::bind::TokenizerBind;
 
 /// The name of the function.
 pub const NAME: &str = "lindera_tokenize";
+
+/// The bunsetsu of a token and the bunsetsu it depends on, which the token filter
+/// `japanese_dependency` writes.
+#[derive(Debug, Clone, PartialEq, AsDuckDB)]
+#[duckdb(reader, writer)]
+pub struct LinderaDependency {
+    /// The number of the sentence in the text, from 0.
+    pub sentence: u32,
+    /// The number of the bunsetsu of the token in its sentence, from 0.
+    pub bunsetsu: u32,
+    /// The number of the bunsetsu that it depends on, or `None` for the last one of a sentence.
+    pub head: Option<u32>,
+    /// What the token is in its bunsetsu: `head`, `function`, `head_function` or `other`.
+    pub role: String,
+    /// The score of the decision that attached the bunsetsu to its head; 0 where nothing was
+    /// decided.
+    pub score: f64,
+}
+
+impl From<&TokenDependency> for LinderaDependency {
+    fn from(dependency: &TokenDependency) -> Self {
+        Self {
+            sentence: dependency.sentence,
+            bunsetsu: dependency.bunsetsu,
+            head: dependency.head,
+            role: dependency.role.as_str().to_owned(),
+            score: dependency.score,
+        }
+    }
+}
 
 /// One token, an element of the list `lindera_tokenize` returns.
 #[derive(Debug, Clone, PartialEq, AsDuckDB)]
@@ -36,6 +69,9 @@ pub struct LinderaToken {
     pub byte_end: u64,
     /// The details of the token, such as its part of speech, as the dictionary gives them.
     pub details: List<String>,
+    /// The dependency of the token, or `None` unless the configuration has the token filter
+    /// `japanese_dependency`.
+    pub dependency: Option<LinderaDependency>,
 }
 
 struct Tokenize;
@@ -123,6 +159,7 @@ pub fn tokenize(tokenizer: &Tokenizer, text: &str) -> Result<Vec<LinderaToken>> 
                     .map(|detail| Some(detail.to_owned()))
                     .collect(),
             ),
+            dependency: token.dependency().map(LinderaDependency::from),
         })
         .collect())
 }
@@ -137,7 +174,7 @@ pub(crate) fn register(extension: &Extension) -> Result<()> {
             .documentation(
                 FunctionDocumentationBuilder::new()
                     .description(
-                        "Tokenizes text with Lindera and returns a list of structs with the surface, the byte offsets in the input, and the details, such as the part of speech, of each token.",
+                        "Tokenizes text with Lindera and returns a list of structs with the surface, the byte offsets in the input, the details, such as the part of speech, and the dependency of each token. The dependency is NULL unless the configuration has the token filter japanese_dependency.",
                     )
                     .add_example(
                         "One row per token",
@@ -153,4 +190,111 @@ pub(crate) fn register(extension: &Extension) -> Result<()> {
         FunctionPropertyStability::ConsistentWithinQuery,
     ))
     .register(extension)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+
+    /// Returns the tokens of `text` with the configuration file `path`, relative to the repository.
+    fn tokens(path: &str, text: &str) -> Vec<LinderaToken> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+        let tokenizer = crate::cache::tokenizer(&path).expect("tokenizer");
+        tokenize(&tokenizer, text).expect("tokens")
+    }
+
+    fn surfaces(path: &str, text: &str) -> Vec<String> {
+        tokens(path, text)
+            .into_iter()
+            .map(|token| token.surface)
+            .collect()
+    }
+
+    #[test]
+    fn it_removes_particles_and_brackets_with_the_ipadic_config() {
+        // 「 is 記号,括弧開 and 」 is 記号,括弧閉; は, を and と are particles.
+        assert_eq!(
+            surfaces("resources/lindera.yml", "彼は「本を読んだ」と言った。"),
+            ["彼", "本", "読ん", "言っ"]
+        );
+    }
+
+    #[test]
+    fn a_token_has_no_dependency_without_the_filter() {
+        let tokens = tokens("test/config/ipadic.yml", "彼は赤い花を見た。");
+        assert_eq!(tokens.len(), 8);
+        assert!(tokens.iter().all(|token| token.dependency.is_none()));
+    }
+
+    #[cfg(feature = "embed-unidic")]
+    #[test]
+    fn it_removes_particles_auxiliary_verbs_and_punctuation_with_the_unidic_config() {
+        // は and も are 助詞,係助詞; です is 助動詞; 。 is 補助記号,句点.
+        assert_eq!(
+            surfaces(
+                "resources/lindera-unidic.yml",
+                "Ｌｉｎｄｅｒａは形態素解析ｴﾝｼﾞﾝです。ユーザー辞書も利用可能です。"
+            ),
+            [
+                "Lindera",
+                "形態",
+                "素",
+                "解析",
+                "エンジン",
+                "ユーザ",
+                "辞書",
+                "利用",
+                "可能"
+            ]
+        );
+    }
+
+    #[cfg(feature = "embed-jumandic")]
+    #[test]
+    fn it_removes_particles_conjunctions_and_symbols_with_the_jumandic_config() {
+        // しかし is 接続詞; 、, 「, 」 and 。 are 特殊; は and の are particles. です is 判定詞,
+        // which conjugates and is not among the stop tags.
+        assert_eq!(
+            surfaces(
+                "resources/lindera-jumandic.yml",
+                "しかし、「東京」は日本の首都です。"
+            ),
+            ["東京", "日本", "首都", "です"]
+        );
+    }
+
+    #[cfg(feature = "embed-dependency-ipadic")]
+    #[test]
+    fn a_token_has_the_dependency_that_the_filter_writes() {
+        let dependencies: Vec<_> =
+            tokens("test/config/dependency-ipadic.yml", "彼は赤い花を見た。")
+                .into_iter()
+                .map(|token| {
+                    let dependency = token.dependency.expect("a dependency");
+                    assert_eq!(dependency.sentence, 0);
+                    (
+                        token.surface,
+                        dependency.bunsetsu,
+                        dependency.head,
+                        dependency.role,
+                    )
+                })
+                .collect();
+        let expected = [
+            ("彼", 0, Some(3), "head"),
+            ("は", 0, Some(3), "function"),
+            ("赤い", 1, Some(2), "head_function"),
+            ("花", 2, Some(3), "head"),
+            ("を", 2, Some(3), "function"),
+            ("見", 3, None, "head"),
+            ("た", 3, None, "function"),
+            ("。", 3, None, "other"),
+        ]
+        .map(|(surface, bunsetsu, head, role)| {
+            (surface.to_owned(), bunsetsu, head, role.to_owned())
+        });
+        assert_eq!(dependencies, expected);
+    }
 }

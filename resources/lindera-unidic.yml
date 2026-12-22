@@ -1,0 +1,46 @@
+segmenter:
+  mode: "normal"
+  dictionary: "embedded://unidic"
+  # user_dictionary:
+  #   path: "./resources/unidic_simple.csv"
+  #   kind: "unidic"
+  keep_whitespace: false
+
+character_filters:
+  - kind: "unicode_normalize"
+    args:
+      kind: "nfkc"
+  - kind: "japanese_iteration_mark"
+    args:
+      normalize_kanji: true
+      normalize_kana: true
+
+token_filters:
+  # `japanese_stop_tags` pads each tag to four parts with `*` and compares it with the four
+  # part-of-speech fields of a token exactly, so a tag names a subcategory, not a prefix: `助詞`
+  # alone would match only `助詞,*,*,*`, which no UniDic entry has. Punctuation and brackets are
+  # 補助記号 in UniDic; 記号 stays, since `記号,一般` holds single kana and kanji, and `記号,文字`
+  # letters.
+  - kind: "japanese_stop_tags"
+    args:
+      tags:
+        - "助詞,格助詞"
+        - "助詞,係助詞"
+        - "助詞,副助詞"
+        - "助詞,接続助詞"
+        - "助詞,終助詞"
+        - "助詞,準体助詞"
+        - "助動詞"
+        - "補助記号,句点"
+        - "補助記号,読点"
+        - "補助記号,括弧開"
+        - "補助記号,括弧閉"
+        - "補助記号,一般"
+        - "補助記号,ＡＡ,一般"
+        - "補助記号,ＡＡ,顔文字"
+  - kind: "japanese_katakana_stem"
+    args:
+      min: 3
+  - kind: "remove_diacritical_mark"
+    args:
+      japanese: false

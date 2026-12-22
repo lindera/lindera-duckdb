@@ -16,17 +16,66 @@ crate-type = ["cdylib"]
 # Otherwise `cargo bench` also runs the unit test binary, which does not know the options of criterion.
 bench = false
 
+[features]
+# The features of lindera-sqlite, with the same names, but for `extension`. An extension without the
+# `embed-*` features embeds no dictionary, and neither does the one of a release.
+default = ["dependency"]
+embed-ipadic = [
+    "lindera/embed-ipadic",
+] # Include Japanese dictionary (IPADIC)
+embed-ipadic-neologd = [
+    "lindera/embed-ipadic-neologd",
+] # Include Japanese dictionary (IPADIC NEologd)
+embed-unidic = [
+    "lindera/embed-unidic",
+] # Include Japanese dictionary (UniDic)
+embed-jumandic = [
+    "lindera/embed-jumandic",
+] # Include Japanese dictionary (JUMAN)
+embed-ko-dic = [
+    "lindera/embed-ko-dic",
+] # Include Korean dictionary (ko-dic)
+embed-cc-cedict = [
+    "lindera/embed-cc-cedict",
+] # Include Chinese dictionary (CC-CEDICT)
+embed-jieba = [
+    "lindera/embed-jieba",
+] # Include Chinese dictionary (Jieba)
+embed-cjk = [
+    "embed-ipadic",
+    "embed-ko-dic",
+    "embed-jieba",
+] # Include CJK dictionaries (IPADIC, ko-dic, Jieba). Mirrors lindera 7.4.2's
+# `embed-cjk`; re-check this composition when bumping the lindera dependency.
+
+# The token filter `japanese_dependency`, which writes a dependency analysis on each token.
+dependency = [
+    "lindera/dependency",
+] # Include the filter, which reads its model from a file
+embed-dependency-ipadic = [
+    "lindera/embed-dependency-ipadic",
+] # Include the filter and its model for IPADIC (`embedded://ipadic`)
+embed-dependency-unidic = [
+    "lindera/embed-dependency-unidic",
+] # Include the filter and its model for UniDic (`embedded://unidic`)
+embed-dependency-unidic-cwj = [
+    "lindera/embed-dependency-unidic-cwj",
+] # Include the filter and its model for UniDic CWJ (`embedded://unidic-cwj`)
+embed-dependency-unidic-csj = [
+    "lindera/embed-dependency-unidic-csj",
+] # Include the filter and its model for UniDic CSJ (`embedded://unidic-csj`)
+
 [dependencies]
 duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
 # The default features, `mmap` and `analysis`, without an embedded dictionary: users point
-# `lindera.yml` at a dictionary they download.
+# `lindera.yml` at a dictionary they download, unless they build with an `embed-*` feature.
 lindera = "7.4.2"
 
 [dev-dependencies]
 criterion = "0.8.2"
 # The unit tests of the tokenizer cache and the benchmark build tokenizers from
 # `embedded://ipadic`. Dev-dependency features apply only to the tests and the benchmark, so the
-# extension still embeds no dictionary.
+# extension still embeds no dictionary by default.
 lindera = { version = "7.4.2", features = ["embed-ipadic"] }
 
 [[bench]]

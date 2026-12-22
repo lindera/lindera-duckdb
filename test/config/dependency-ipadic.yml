@@ -1,0 +1,9 @@
+# IPADIC and the model of the dependency filter for it, both inside the extension, for
+# `make test-features`.
+segmenter:
+  mode: "normal"
+  dictionary: "embedded://ipadic"
+token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "embedded://ipadic"
