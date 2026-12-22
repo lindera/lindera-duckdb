@@ -130,3 +130,8 @@ jobs:
 
       - name: Check documentation
         run: make check-docs
+
+      # help lists the targets with awk. This runs it with the awk of the Ubuntu runner, which is
+      # not the awk of macOS.
+      - name: List the targets
+        run: make help

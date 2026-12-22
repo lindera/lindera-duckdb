@@ -40,19 +40,22 @@ ifeq ($(DUCKDB_PLATFORM),windows_arm64)
 	TARGET_PATH=./target/aarch64-pc-windows-msvc
 endif
 
+# help lists the targets in sections. The text after ## on the line of a target is what help shows
+# for it, under the section that the last line starting with ##@ names.
+
 #############################################
-### Targets of lindera-sqlite
+### Targets of both lindera-duckdb and lindera-sqlite
 #############################################
 
-# These targets have the names of the targets of lindera-sqlite, and do the same for the DuckDB
-# extension. The text after ## on the line of a target is what help shows for it.
+# These targets have the names, the descriptions and the options of the targets of lindera-sqlite,
+# but for the names DuckDB and SQLite. Their commands are those that the DuckDB extension needs.
 
-clean: clean_build clean_rust ## Remove build and the build of Cargo
-clean-all: clean_configure clean ## Also remove configure and the dictionaries in .tmp
-	rm -rf .tmp
+##@ Targets of both lindera-duckdb and lindera-sqlite
+
+clean: clean_build clean_rust ## Remove the outputs of the build
 
 format: ## Format the code
-	cargo fmt
+	cargo fmt --all
 
 check-format: ## Check the format of the code, as the CI does
 	cargo fmt --all -- --check
@@ -62,25 +65,28 @@ lint: ## Run clippy on all targets, with warnings as errors
 
 check-docs: ## Check the documentation with rustdoc, with warnings as errors
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --document-private-items
 
-# build and e2e run each step in a make of its own, one after the other, so that make -j does not
-# build the extension before configure: check_configure stops a build that comes first.
-build: ## Build the extension into build/release/lindera.duckdb_extension
+# build, e2e and e2e-release run each step in a make of its own, one after the other, so that
+# make -j does not build the extension before configure: check_configure stops a build that comes
+# first. build writes the extension to build/release/lindera.duckdb_extension.
+build: ## Build the extension in release mode
 	$(MAKE) configure
 	$(MAKE) release
 
-test: ## Run the unit tests
+test: ## Run the tests of the crate
 	cargo test --locked
 
-# e2e and e2e-release run the SQL tests with the dictionary that dictionary downloads. The tests
-# that tokenize text run only when LINDERA_TEST_CONFIG_FILE names a configuration file.
-e2e: ## Build the extension in build/debug, load it into DuckDB, and run the SQL tests with the IPADIC dictionary
+# e2e and e2e-release run the SQL tests in test/sql on build/debug and on build/release, with the
+# dictionary that dictionary downloads. The tests that tokenize text run only when
+# LINDERA_TEST_CONFIG_FILE names a configuration file.
+e2e: ## Build the extension in debug mode, load it into DuckDB, and run the end-to-end tests
 	$(MAKE) configure
 	$(MAKE) debug
 	$(MAKE) dictionary
 	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_debug
 
-e2e-release: ## Do what e2e does with the release build in build/release, as the CI does
+e2e-release: ## Build the extension in release mode, load it into DuckDB, and run the end-to-end tests
 	$(MAKE) configure
 	$(MAKE) release
 	$(MAKE) dictionary
@@ -98,25 +104,16 @@ tag: ## Make a new tag for the current version, which starts the Release workflo
 # the names from the longest name.
 help: ## Show help
 	@echo "Available targets:"
-	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z0-9_-]+:.*## / { name[++n] = $$1; desc[n] = $$2; if (length($$1) > w) w = length($$1) } END { for (i = 1; i <= n; i++) printf "  %-" w "s  %s\n", name[i], desc[i] }' $(firstword $(MAKEFILE_LIST))
+	@awk 'BEGIN { FS = ":.*## " } /^##@ / { head[++n] = substr($$0, 5); next } /^[a-zA-Z0-9_-]+:.*## / { name[++n] = $$1; desc[n] = $$2; if (length($$1) > w) w = length($$1) } END { for (i = 1; i <= n; i++) if (i in head) printf "\n%s:\n", head[i]; else printf "  %-" w "s  %s\n", name[i], desc[i] }' $(firstword $(MAKEFILE_LIST))
 
 #############################################
-### Targets of extension-ci-tools
+### Targets of lindera-duckdb only
 #############################################
 
-# The build pipeline of DuckDB runs configure_ci, debug or release, and test_debug or test_release.
+##@ Targets of lindera-duckdb only
 
-configure: venv platform extension_version ## Make the venv with DuckDB and the test runner, and detect the platform
-
-debug: build_extension_library_debug build_extension_with_metadata_debug ## Build the extension into build/debug
-release: build_extension_library_release build_extension_with_metadata_release ## Build the extension into build/release
-
-test_debug: test_extension_debug ## Run the SQL tests on build/debug; those that tokenize need LINDERA_TEST_CONFIG_FILE
-test_release: test_extension_release ## Run the SQL tests on build/release; those that tokenize need LINDERA_TEST_CONFIG_FILE
-
-#############################################
-### Tests with a dictionary
-#############################################
+clean-all: clean_configure clean ## Do what clean does, and remove the venv in configure and the dictionaries in .tmp
+	rm -rf .tmp
 
 # The tests in test/sql that tokenize text need a dictionary, which the extension does not embed.
 # dictionary downloads a dictionary from the Lindera release and writes a configuration file for
@@ -146,3 +143,19 @@ $(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
 	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\n' "$(DICTIONARY_PATH)" > $@
 
 dictionary: $(TEST_CONFIG_FILE) ## Download the IPADIC dictionary into .tmp and write a configuration file for it
+
+#############################################
+### Targets of extension-ci-tools
+#############################################
+
+# The build pipeline of DuckDB runs configure_ci, debug or release, and test_debug or test_release.
+
+##@ Targets of extension-ci-tools, which the build pipeline of DuckDB runs
+
+configure: venv platform extension_version ## Make the venv with DuckDB and the test runner, and detect the platform
+
+debug: build_extension_library_debug build_extension_with_metadata_debug ## Build the extension into build/debug
+release: build_extension_library_release build_extension_with_metadata_release ## Build the extension into build/release
+
+test_debug: test_extension_debug ## Run the SQL tests on build/debug; those that tokenize need LINDERA_TEST_CONFIG_FILE
+test_release: test_extension_release ## Run the SQL tests on build/release; those that tokenize need LINDERA_TEST_CONFIG_FILE
