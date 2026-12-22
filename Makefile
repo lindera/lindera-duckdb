@@ -1,6 +1,6 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean-all format check-format lint check-docs build test e2e e2e-release tag help configure debug release test_debug test_release dictionary
+.PHONY: clean clean-all format check-format lint check-docs build test e2e e2e-release bench tag help configure debug release test_debug test_release dictionary
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
@@ -145,6 +145,11 @@ e2e-release: ## Build the extension in release mode, and run the end-to-end test
 	$(MAKE) release
 	$(MAKE) dictionary
 	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_release
+
+# bench compares tokenize of this crate with tokenize of Lindera, which it calls: the difference is
+# the cost of the copies for DuckDB. It needs neither the extension nor the dictionary in .tmp.
+bench: ## Run benchmarks
+	cargo bench --locked
 
 # tag reads the version once, in the shell, and stops when cargo or jq gives no version, rather
 # than make the tag v.

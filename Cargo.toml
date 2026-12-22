@@ -11,7 +11,10 @@ publish = false
 [lib]
 # The build tooling of extension-ci-tools expects `lib<extension name>.so`.
 name = "lindera"
+# Only a cdylib: with an rlib next to it, cargo builds the extension without LTO.
 crate-type = ["cdylib"]
+# Otherwise `cargo bench` also runs the unit test binary, which does not know the options of criterion.
+bench = false
 
 [dependencies]
 duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
@@ -20,9 +23,15 @@ duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
 lindera = "7.4.2"
 
 [dev-dependencies]
-# The unit tests of the tokenizer cache build tokenizers from `embedded://ipadic`. Dev-dependency
-# features apply only to the test targets, so the extension still embeds no dictionary.
+criterion = "0.8.2"
+# The unit tests of the tokenizer cache and the benchmark build tokenizers from
+# `embedded://ipadic`. Dev-dependency features apply only to the tests and the benchmark, so the
+# extension still embeds no dictionary.
 lindera = { version = "7.4.2", features = ["embed-ipadic"] }
+
+[[bench]]
+name = "bench"
+harness = false
 
 [profile.release]
 lto = true
