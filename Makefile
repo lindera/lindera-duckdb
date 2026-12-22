@@ -15,8 +15,15 @@ TARGET_DUCKDB_VERSION=v2.0.1
 all: configure debug
 
 # Include makefiles from DuckDB
-include extension-ci-tools/makefiles/c_api_extensions/base.Makefile
-include extension-ci-tools/makefiles/c_api_extensions/rust.Makefile
+CI_TOOLS_MAKEFILES=extension-ci-tools/makefiles/c_api_extensions/base.Makefile \
+	extension-ci-tools/makefiles/c_api_extensions/rust.Makefile
+include $(CI_TOOLS_MAKEFILES)
+
+# extension-ci-tools is a submodule, which a clone without --recurse-submodules leaves empty. When
+# the makefiles above are missing, make runs this rule and reads the Makefile again. The rule runs
+# once for each makefile: the test keeps the second run from calling git again.
+$(CI_TOOLS_MAKEFILES):
+	test -f $@ || git submodule update --init extension-ci-tools
 
 # Build the native crate rather than the CI tools' Wasm example target. The extension has no Wasm
 # build, because Wasm cannot read a dictionary from the filesystem.
