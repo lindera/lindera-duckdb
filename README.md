@@ -20,7 +20,7 @@ cd lindera-duckdb
 make build
 ```
 
-The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets in sections: those that [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has too, with the same names and descriptions, those of lindera-duckdb only, and those of extension-ci-tools.
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets, all of which [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has too, with the same names and descriptions.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
