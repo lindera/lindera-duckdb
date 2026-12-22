@@ -202,6 +202,16 @@ make lint
 make check-docs
 ```
 
+## Benchmark
+
+Compare the function that `lindera_tokenize` calls for each row with the tokenizer of Lindera alone, on 60 KB of Japanese text:
+
+```sh
+make bench
+```
+
+The difference is the cost of reading the details of the tokens and copying the tokens for DuckDB. The benchmark embeds IPADIC, so it needs no dictionary; the extension embeds none.
+
 ## License
 
 MIT
