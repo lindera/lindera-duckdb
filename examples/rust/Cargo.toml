@@ -1,0 +1,22 @@
+[package]
+name = "lindera-duckdb-example"
+version = "0.0.0"
+edition = "2024"
+description = "Example of an application in Rust with lindera-duckdb in its binary"
+license = "MIT"
+publish = false
+
+# This is a package of its own, and not an example of lindera-duckdb: Cargo would unify the features
+# of libduckdb-sys, and an application cannot link DuckDB with the feature `extension`.
+[workspace]
+
+# Without `bundled`, the build downloads the shared library of DuckDB, which `cargo run` and
+# `cargo test` find. With it, the build compiles DuckDB into the binary, which takes minutes.
+[features]
+bundled = ["duckdb/bundled"]
+
+# duckdb has the version of the DuckDB of lindera-duckdb: Cargo links one libduckdb-sys into a build.
+[dependencies]
+duckdb = "=1.20001.0"
+lindera = { version = "7.4.2", features = ["embed-ipadic"] }
+lindera-duckdb = { path = "../..", default-features = false, features = ["static"] }

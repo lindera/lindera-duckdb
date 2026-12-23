@@ -8,7 +8,7 @@ DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_t
 2. Build an FTS index on that column
 3. Tokenize the query the same way before passing it to `match_bm25()`
 
-The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it, or [build an extension that embeds one](#embed-a-dictionary).
+The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it, or [build an extension that embeds one](#embed-a-dictionary). An application in Rust can also [link it into its own binary](#link-into-a-rust-application), with DuckDB and a dictionary.
 
 ## Build
 
@@ -253,6 +253,62 @@ Keep in mind:
 - The FTS index is not updated when the table changes; build it again after changing the indexed rows
 - The default `ignore` pattern of `create_fts_index` removes ASCII digits and punctuation from the indexed words; pass `ignore` to keep them
 
+## Link into a Rust application
+
+An application in Rust can link lindera-duckdb into its own binary, in place of loading the extension from a file. It turns off the default features of lindera-duckdb, which make the loadable extension, and turns on `static`:
+
+```toml
+[dependencies]
+duckdb = { version = "=1.20001.0", features = ["bundled"] }
+lindera = "7.4"
+lindera-duckdb = { version = "7.4.2", default-features = false, features = ["static", "embed-ipadic"] }
+```
+
+`register_extension_with_tokenizer` registers the extension with a tokenizer of Lindera that the application makes in code, with no configuration file. Every database that the process opens after the call has `lindera_tokenize`, without a `LOAD`:
+
+```rust
+use duckdb::Connection;
+use lindera::analysis::tokenizer::Tokenizer;
+use lindera::dictionary::load_dictionary;
+use lindera::mode::Mode;
+use lindera::segmenter::Segmenter;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dictionary = load_dictionary("embedded://ipadic")?;
+    let tokenizer = Tokenizer::new(Segmenter::new(Mode::Normal, dictionary, None));
+    lindera_duckdb::register_extension_with_tokenizer(tokenizer)?;
+
+    let connection = Connection::open_in_memory()?;
+    let words: String = connection.query_row(
+        "SELECT array_to_string([t.surface FOR t IN lindera_tokenize('日本語の全文検索')], ' ')",
+        [],
+        |row| row.get(0),
+    )?;
+    println!("{words}");
+    Ok(())
+}
+```
+
+It prints `日本語 の 全文 検索`, and the binary needs no shared library of DuckDB or of lindera-duckdb, and no file of a dictionary.
+
+`register_extension` registers the extension as DuckDB loads it from a file: `lindera_tokenize` takes the [configuration file](#configure) that `lindera_config_file` or `LINDERA_CONFIG_FILE` names.
+
+[`examples/rust`](examples/rust) is an application that searches a table for the words of a query:
+
+```sh
+cargo run --manifest-path examples/rust/Cargo.toml -- 東京の空港
+```
+
+Keep in mind:
+
+- The application needs the `duckdb` of the DuckDB that lindera-duckdb is built for, v2.0.1, which is `=1.20001.0`: Cargo links one libduckdb-sys into a build, and fails to resolve the dependencies of an application with another. [`duckdb-neo`](https://crates.io/crates/duckdb-neo) `=0.20001.0` works as well
+- The feature `bundled` of `duckdb` compiles DuckDB into the binary, which takes minutes. Without it, the build downloads the shared library of DuckDB: `cargo run` and `cargo test` find it, but the binary on its own needs it where the loader of the system looks, such as in a directory of `LD_LIBRARY_PATH` on Linux
+- A database that was open before the first call does not have the function
+- `SET lindera_config_file` still takes the configuration of a file in place of the registered tokenizer, which does not read `LINDERA_CONFIG_FILE`
+- A second call takes the place of the tokenizer for every database of the process. Tokenize the queries as the indexed text was, as with a configuration file
+- The tokenizer can have the character filters and token filters of a configuration: the `TokenizerBuilder` of Lindera makes one
+- The application uses the same Lindera 7 as lindera-duckdb, so that the `Tokenizer` it makes is the type that the function takes
+
 ## DuckDB-Wasm
 
 The extension also runs in a browser, in [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm). It needs a DuckDB-Wasm of DuckDB v2.0.1, which is `@duckdb/duckdb-wasm@1.33.1-dev136.0` on npm. The version that npm installs by default is of an older DuckDB, and does not load the extension.
@@ -318,11 +374,11 @@ make test-features
 make test-wasm
 ```
 
-`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release and the model of the dependency filter for it into `.tmp`, writes configuration files for them, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file, and `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` one with the dependency filter. `make test-features` runs the unit tests and the SQL tests with the features that embed IPADIC, UniDic, JUMAN, and the model for IPADIC. `make test-wasm` builds the extension for DuckDB-Wasm and tests it and [its example](#run-the-example) in Chrome, which has to be installed.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release and the model of the dependency filter for it into `.tmp`, writes configuration files for them, and runs every SQL test. It then runs the tests of [`examples/rust`](#link-into-a-rust-application), an application with the extension in its binary, which download the shared library of DuckDB. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file, and `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` one with the dependency filter. `make test-features` runs the unit tests and the SQL tests with the features that embed IPADIC, UniDic, JUMAN, and the model for IPADIC. `make test-wasm` builds the extension for DuckDB-Wasm and tests it and [its example](#run-the-example) in Chrome, which has to be installed.
 
 ## Lint
 
-Format the code, then check the format, run clippy on all targets, without and with the features of `make test-features`, and check the documentation of the public and the private items with rustdoc, clippy and rustdoc with warnings as errors, as the CI does:
+Format the code, then check the format, run clippy on all targets, as the extension, as the library of an application with its example, and with the features of `make test-features`, and check the documentation of the public and the private items with rustdoc, clippy and rustdoc with warnings as errors, as the CI does:
 
 ```sh
 make format

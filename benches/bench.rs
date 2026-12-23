@@ -6,8 +6,8 @@
 //! `lindera_tokenize` returns to DuckDB, so the difference between the two is what the binding adds.
 //! The vectors of DuckDB, into which the extension writes those structs, are not measured.
 //!
-//! The benchmark compiles the modules of the extension itself, because it cannot link the library:
-//! that is a cdylib only, so that cargo builds the extension with LTO.
+//! The benchmark compiles the modules of the extension itself, because they are private in the
+//! library, whose public functions are those that an application calls.
 
 // The benchmark calls one function of the modules. Cargo sets `cfg(test)` for it, which also
 // compiles their unit tests, without running them.

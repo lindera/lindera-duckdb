@@ -5,22 +5,36 @@ description = "DuckDB extension that tokenizes text with Lindera"
 version = "7.4.2"
 edition = "2024"
 license = "MIT"
+documentation = "https://docs.rs/lindera-duckdb"
 repository = "https://github.com/lindera/lindera-duckdb"
-publish = false
+readme = "README.md"
+keywords = ["morphological", "analysis", "library", "duckdb"]
+categories = ["text-processing"]
+# What a build of the crate, its tests and its benchmark need, without the submodule of the build
+# tooling of DuckDB.
+include = ["/src", "/benches", "/resources", "/test/config", "/README.md", "/LICENSE"]
 
 [lib]
-# The build tooling of extension-ci-tools expects `lib<extension name>.so`.
-name = "lindera"
-# A cdylib for DuckDB, and a staticlib for DuckDB-Wasm, which extension-ci-tools links into a Wasm
-# module. No rlib: with one next to them, cargo builds the extension without LTO.
-crate-type = ["cdylib", "staticlib"]
+# The crate type is the one of a library for Rust. The Makefile builds the extension from the same
+# target, with `cargo rustc --crate-type cdylib`, and the one for DuckDB-Wasm as a staticlib. With
+# those types here, cargo would also build them for every application that depends on the crate, and
+# would build the extension without LTO.
+#
 # Otherwise `cargo bench` also runs the unit test binary, which does not know the options of criterion.
 bench = false
 
 [features]
-# The features of lindera-sqlite, with the same names, but for `extension`. An extension without the
+# The features of lindera-sqlite, with the same names, but for `static`. An extension without the
 # `embed-*` features embeds no dictionary, and neither does the one of a release.
-default = ["dependency"]
+default = ["dependency", "extension"]
+# A build has one of these two, as duckdb-neo has. An application turns off the default features to
+# get `static`: a feature cannot turn another one off.
+extension = [
+    "duckdb-neo/build-extension",
+] # The loadable extension, which takes the functions of DuckDB from the DuckDB that loads it
+static = [
+    "duckdb-neo/build-extension-static",
+] # The extension in the binary of an application, which links DuckDB
 embed-ipadic = [
     "lindera/embed-ipadic",
 ] # Include Japanese dictionary (IPADIC)
@@ -67,7 +81,9 @@ embed-dependency-unidic-csj = [
 ] # Include the filter and its model for UniDic CSJ (`embedded://unidic-csj`)
 
 [dependencies]
-duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
+# Without the default features, which choose where a build takes DuckDB from. The extension takes it
+# from the DuckDB that loads it, and an application chooses with the features of its own `duckdb`.
+duckdb-neo = { version = "=0.20001.0", default-features = false }
 # The default features, `mmap` and `analysis`, without an embedded dictionary: users point
 # `lindera.yml` at a dictionary they download, unless they build with an `embed-*` feature.
 lindera = "7.4.2"
@@ -87,6 +103,11 @@ lindera = { version = "7.4.2", features = ["embed-ipadic"] }
 [[bench]]
 name = "bench"
 harness = false
+
+# docs.rs shows the functions that an application calls, which the default features leave out.
+[package.metadata.docs.rs]
+no-default-features = true
+features = ["dependency", "static"]
 
 [profile.release]
 lto = true
