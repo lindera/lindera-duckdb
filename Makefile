@@ -1,6 +1,6 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary
+.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary test-wasm
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
@@ -28,9 +28,12 @@ include $(CI_TOOLS_MAKEFILES)
 $(CI_TOOLS_MAKEFILES):
 	test -f $@ || git submodule update --init extension-ci-tools
 
-# Build the native crate rather than the CI tools' Wasm example target. The extension has no Wasm
-# build, because Wasm cannot read a dictionary from the filesystem.
+# For DuckDB-Wasm, build the static library of the crate rather than the example that the CI tools
+# expect: an example would take the features of the dev-dependencies, and embed IPADIC.
 IS_EXAMPLE=
+ifneq ($(DUCKDB_WASM_PLATFORM),)
+  TARGET_INFO=--target $(TARGET)
+endif
 TARGET_INFO+=--package lindera-duckdb
 
 # The features that debug, release and build build the extension with, on top of the default ones:
@@ -93,7 +96,8 @@ configure: venv platform extension_version ## Make the venv of Python that the t
 # release, and writes two configuration files, without and with the filter, which e2e and
 # e2e-release name in LINDERA_TEST_CONFIG_FILE and in LINDERA_TEST_DEPENDENCY_CONFIG_FILE.
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
-# (/d/a/...) is not a path that the extension can open on Windows.
+# (/d/a/...) is not a path that the extension can open on Windows. The example in examples/wasm
+# downloads the dictionaries of the version in its package.json, which has to be the same.
 LINDERA_VERSION ?= 7.4.2
 LINDERA_DICTIONARY ?= ipadic
 DICTIONARY_ZIP := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
@@ -195,3 +199,19 @@ tag: ## Make a new tag for the current version, which starts the Release workflo
 help: ## Show help
 	@echo "Available targets:"
 	@awk 'BEGIN { FS = ":.*## " } /^##@ / { head[++n] = substr($$0, 5); s = n; next } /^[a-zA-Z0-9_-]+:.*## / { name[++n] = $$1; desc[n] = $$2; sec[n] = s; if (length($$1) > w[s]) w[s] = length($$1) } END { for (i = 1; i <= n; i++) if (i in head) printf "\n%s:\n", head[i]; else printf "  %-" w[sec[i]] "s  %s\n", name[i], desc[i] }' $(firstword $(MAKEFILE_LIST))
+
+#############################################
+### Targets of lindera-duckdb only
+#############################################
+
+##@ Targets of lindera-duckdb only
+
+# lindera-sqlite has no build for the browser. extension-ci-tools defines wasm_eh, which builds the
+# extension with the features in FEATURES into build/wasm_eh/release/lindera.duckdb_extension.wasm.
+# It needs emcc of Emscripten; the tests need Node.js and Chrome too. The dictionary comes after the
+# build, as it needs the venv of configure.
+test-wasm: ## Build the extension for DuckDB-Wasm, and test it and its example in Chrome
+	$(MAKE) wasm_eh
+	$(MAKE) $(DICTIONARY_PATH)/metadata.json
+	npm ci --prefix examples/wasm
+	LINDERA_TEST_ARCHIVE="$(DICTIONARY_ZIP)" LINDERA_TEST_DICTIONARY="$(DICTIONARY_PATH)" npm test --prefix examples/wasm

@@ -20,7 +20,7 @@ cd lindera-duckdb
 make build
 ```
 
-The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets, all of which [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has too, with the same names and descriptions.
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names and descriptions, except `test-wasm`.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
@@ -253,6 +253,60 @@ Keep in mind:
 - The FTS index is not updated when the table changes; build it again after changing the indexed rows
 - The default `ignore` pattern of `create_fts_index` removes ASCII digits and punctuation from the indexed words; pass `ignore` to keep them
 
+## DuckDB-Wasm
+
+The extension also runs in a browser, in [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm). It needs a DuckDB-Wasm of DuckDB v2.0.1, which is `@duckdb/duckdb-wasm@1.33.1-dev136.0` on npm. The version that npm installs by default is of an older DuckDB, and does not load the extension.
+
+### Run the example
+
+[`examples/wasm`](examples/wasm) is a page that tokenizes text and searches it with `fts`, in the browser alone. Besides what `make build` needs, it needs [Emscripten](https://emscripten.org/docs/getting_started/downloads.html) 6.0.9, with `emcc` on the `PATH`, and Node.js 22.12 or later:
+
+```sh
+rustup target add wasm32-unknown-emscripten
+make wasm_eh
+npm ci --prefix examples/wasm
+npm start --prefix examples/wasm
+```
+
+Open <http://localhost:8080>. The page downloads IPADIC from the Lindera release once, and keeps it in the browser.
+
+`make wasm_eh` writes the extension to `build/wasm_eh/release/lindera.duckdb_extension.wasm`, and takes `FEATURES` as `make build` does. To run the example with an extension that is built already, name the file in `LINDERA_EXTENSION`.
+
+### Use it in an application
+
+Serve the extension from your site, and load it by its URL into a database that accepts unsigned extensions:
+
+```js
+await db.open({ allowUnsignedExtensions: true });
+const connection = await db.connect();
+await connection.query(`LOAD '${location.origin}/lindera.duckdb_extension.wasm'`);
+```
+
+A page has no directories of the computer, so the configuration file and the dictionary come from one of these places:
+
+| Place | `dictionary:` in the configuration file | Before the first query |
+| --- | --- | --- |
+| The [origin private file system](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) (OPFS) of the browser | `"opfs://lindera/ipadic"` | Write the files into the directory `duckdb/fs/lindera/ipadic` of OPFS, and register them |
+| A web server | `"https://example.com/lindera-ipadic"` | Nothing |
+
+With OPFS, the dictionary is downloaded once, and stays in the browser. Register the files with DuckDB-Wasm each time the page opens the database, then name the configuration file:
+
+```js
+await db.registerOPFSFileName('opfs://lindera/ipadic/*', 'read');
+await connection.query("SET lindera_config_file = 'opfs://lindera/ipadic/lindera.yml'");
+```
+
+[`examples/wasm/src/database.js`](examples/wasm/src/database.js) has the whole of it: downloading and unpacking a dictionary, and writing, registering and removing its files.
+
+A web server of another origin has to allow the page to read its files (CORS). The releases on GitHub do not, so host the dictionary yourself.
+
+Keep in mind:
+
+- The user dictionary of a configuration file is read from the same places
+- DuckDB-Wasm keeps a file of a web server as it was when it was first read. Call `db.dropFiles()` to have the next query read a changed configuration file; it lets go of the registered files too, and logs a harmless `NoModificationAllowedError` for each of those of OPFS
+- The model of `japanese_dependency` cannot be read from a file. Build the extension with a feature that embeds it, such as `embed-dependency-ipadic`
+- The extension is built for the platform `wasm_eh`, and tested in Chrome only
+
 ## Test
 
 Run the tests of the crate, and load the built extension into DuckDB to run the SQL tests in `test/sql`:
@@ -261,9 +315,10 @@ Run the tests of the crate, and load the built extension into DuckDB to run the 
 make test
 make e2e
 make test-features
+make test-wasm
 ```
 
-`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release and the model of the dependency filter for it into `.tmp`, writes configuration files for them, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file, and `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` one with the dependency filter. `make test-features` runs the unit tests and the SQL tests with the features that embed IPADIC, UniDic, JUMAN, and the model for IPADIC.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release and the model of the dependency filter for it into `.tmp`, writes configuration files for them, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file, and `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` one with the dependency filter. `make test-features` runs the unit tests and the SQL tests with the features that embed IPADIC, UniDic, JUMAN, and the model for IPADIC. `make test-wasm` builds the extension for DuckDB-Wasm and tests it and [its example](#run-the-example) in Chrome, which has to be installed.
 
 ## Lint
 

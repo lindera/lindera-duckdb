@@ -79,12 +79,69 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # The extension for DuckDB-Wasm, which embeds no dictionary either. The name of its archive has the
+  # name that DuckDB gives the platform.
+  build-wasm:
+    name: Build Wasm
+    strategy:
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: wasm32-unknown-emscripten
+        toolchain: [stable]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          targets: ${{ matrix.platform.target }}
+
+      # The version that DuckDB-Wasm is built with.
+      - name: Install Emscripten
+        uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: 6.0.9
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Leaves the extension that it tested in build/wasm_eh/release, which the next step archives.
+      - name: Run test
+        run: make test-wasm
+
+      - name: Create archive
+        run: |
+          ARCHIVE="lindera-duckdb-wasm_eh-${GITHUB_REF_NAME//\//-}.zip"
+          python -m zipfile -c "$ARCHIVE" build/wasm_eh/release/lindera.duckdb_extension.wasm
+          python -m zipfile -l "$ARCHIVE"
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: lindera-duckdb-wasm_eh
+          path: lindera-duckdb-*.zip
+          if-no-files-found: error
+          overwrite: true
+
   # The release becomes public, and the latest, with every archive on it. A draft that was made for
   # the tag before keeps its notes. A release that is already public is left as it is, so that
   # running this workflow again for an older tag does not take Latest from a newer release.
   publish-release:
     name: Publish release
-    needs: [build]
+    needs: [build, build-wasm]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:

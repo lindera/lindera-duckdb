@@ -1,0 +1,19 @@
+{
+  "name": "lindera-duckdb-wasm-example",
+  "version": "7.4.2",
+  "description": "Example of the DuckDB extension lindera in a browser, with DuckDB-Wasm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-reporter=spec test/*.test.js"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev136.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "puppeteer-core": "26.3.0"
+  }
+}

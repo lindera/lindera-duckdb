@@ -19,13 +19,19 @@
 //! file that the environment variable `LINDERA_CONFIG_FILE` names. The extension embeds no
 //! dictionary by default: the configuration file points at one on the filesystem. A build with an
 //! `embed-*` feature embeds one, which the configuration file names as `embedded://ipadic`.
+//!
+//! A build for DuckDB-Wasm reads the same files through DuckDB, from the origin private file system
+//! of the browser or over HTTP, in a module `wasm` that takes the place of `cache`.
 
 use duckdb_neo::{Result, duckdb_entrypoint_c_api_v2, extension::Extension};
 
 pub mod bind;
+#[cfg(not(target_os = "emscripten"))]
 pub mod cache;
 pub mod config;
 pub mod tokenize;
+#[cfg(target_os = "emscripten")]
+pub mod wasm;
 
 /// The category every function of this extension is documented under in `duckdb_functions()`.
 pub const CATEGORY: &str = "lindera";

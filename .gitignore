@@ -32,3 +32,6 @@ venv
 
 # Downloaded dictionaries and the configuration files of the tests
 /.tmp
+
+# Packages of the example of DuckDB-Wasm
+node_modules
