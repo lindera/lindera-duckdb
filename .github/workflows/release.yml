@@ -62,11 +62,11 @@ jobs:
           PYTHON_BIN: python
         run: make e2e-release
 
-      # The zipfile of Python is the same on every platform: Git Bash has no zip.
+      # The zipfile of Python is the same on every platform: Git Bash has no zip. The name of a
+      # branch, in a run by hand, can have slashes, which the name of a file cannot.
       - name: Create archive
-        env:
-          ARCHIVE: lindera-duckdb-${{ matrix.platform.target }}-${{ github.ref_name }}.zip
         run: |
+          ARCHIVE="lindera-duckdb-${{ matrix.platform.target }}-${GITHUB_REF_NAME//\//-}.zip"
           python -m zipfile -c "$ARCHIVE" build/release/lindera.duckdb_extension
           python -m zipfile -l "$ARCHIVE"
 
