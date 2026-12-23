@@ -43,13 +43,6 @@ TARGET_INFO+=--features=$(FEATURES)
 # filter, which test-features runs and builds the extension with, and lint-features lints.
 TEST_FEATURES := embed-ipadic,embed-unidic,embed-jumandic,embed-dependency-ipadic
 
-# The CI tools cross-compile only for macOS. The release builds the extension for Windows on Arm
-# on an x86_64 runner, with DUCKDB_PLATFORM=windows_arm64.
-ifeq ($(DUCKDB_PLATFORM),windows_arm64)
-	TARGET_INFO+=--target aarch64-pc-windows-msvc
-	TARGET_PATH=./target/aarch64-pc-windows-msvc
-endif
-
 # help lists the targets in sections. The text after ## on the line of a target is what help shows
 # for it, under the section that the last line starting with ##@ names.
 
