@@ -5,8 +5,8 @@
 require lindera
 
 # The configuration file of the tests, which `make dictionary` writes for the IPADIC dictionary of
-# the Lindera release, and which `make e2e` and `make e2e-release` name. Without it, this file is
-# skipped.
+# the Lindera release, and which `make e2e` and `make e2e-release` name. `make test-features` names
+# one for the IPADIC that the extension embeds. Without it, this file is skipped.
 require-env LINDERA_TEST_CONFIG_FILE
 
 statement ok
@@ -23,7 +23,13 @@ SELECT t.surface, t.byte_start, t.byte_end, t.details FROM (SELECT unnest(linder
 query T
 SELECT typeof(lindera_tokenize('東京'));
 ----
-STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]
+STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[], dependency STRUCT(sentence UINTEGER, bunsetsu UINTEGER, head UINTEGER, "role" VARCHAR, score DOUBLE))[]
+
+# Without the token filter japanese_dependency, no token has a dependency
+query II
+SELECT count(*), count(t.dependency) FROM (SELECT unnest(lindera_tokenize('彼は赤い花を見た。')) AS t);
+----
+8	0
 
 # An empty string has no tokens
 query I

@@ -8,7 +8,7 @@ DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_t
 2. Build an FTS index on that column
 3. Tokenize the query the same way before passing it to `match_bm25()`
 
-The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it.
+The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it, or [build an extension that embeds one](#embed-a-dictionary).
 
 ## Build
 
@@ -31,6 +31,27 @@ duckdb -unsigned
 ```sql
 LOAD 'build/release/lindera.duckdb_extension';
 ```
+
+### Embed a dictionary
+
+`FEATURES` builds the extension with dictionaries inside, which need no download:
+
+```sh
+make build FEATURES=embed-ipadic
+```
+
+| Feature | Embedded dictionaries | Configuration |
+| --- | --- | --- |
+| `embed-ipadic` | Japanese (IPADIC) | `resources/lindera.yml` |
+| `embed-ipadic-neologd` | Japanese (IPADIC NEologd) | None in `resources/` |
+| `embed-unidic` | Japanese (UniDic) | `resources/lindera-unidic.yml` |
+| `embed-jumandic` | Japanese (JUMAN) | `resources/lindera-jumandic.yml` |
+| `embed-ko-dic` | Korean (ko-dic) | `resources/lindera-ko-dic.yml` |
+| `embed-cc-cedict` | Chinese (CC-CEDICT) | `resources/lindera-cc-cedict.yml` |
+| `embed-jieba` | Chinese (Jieba) | `resources/lindera-jieba.yml` |
+| `embed-cjk` | Japanese (IPADIC) + Korean (ko-dic) + Chinese (Jieba) | `resources/lindera.yml` for IPADIC |
+
+A configuration file names an embedded dictionary with `embedded://`, such as `dictionary: "embedded://ipadic"`, in place of its directory. An extension without the feature fails to load such a file. `make debug` and `make release` take `FEATURES` too, and commas separate several features.
 
 ## Get a dictionary
 
@@ -55,6 +76,8 @@ segmenter:
 
 A relative path in the file is resolved against the working directory of the DuckDB process. The file can also hold character filters and token filters, for example to drop particles and symbols with `japanese_stop_tags`. See the [Lindera documentation](https://github.com/lindera/lindera) for its format.
 
+[`resources/`](resources) has a configuration file with such filters for each dictionary. They name the embedded dictionaries: with a downloaded one, change the line `dictionary:` to its directory.
+
 Tell the extension where the file is with the setting `lindera_config_file`:
 
 ```sql
@@ -69,7 +92,7 @@ The extension builds a tokenizer from a configuration file once and shares it ac
 
 | Function | Result |
 | --- | --- |
-| `lindera_tokenize(text)` | `STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]`: the surface, the byte offsets in `text`, and the details of each token |
+| `lindera_tokenize(text)` | `STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[], dependency STRUCT(sentence UINTEGER, bunsetsu UINTEGER, head UINTEGER, role VARCHAR, score DOUBLE))[]`: the surface, the byte offsets in `text`, the details, and the dependency of each token |
 
 It returns NULL for NULL. The extension adds no function that Lindera does not have; build anything else from the result in SQL. The examples below use the IPADIC dictionary with the configuration file above.
 
@@ -105,6 +128,56 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 │ 行く    │          9 │       15 │ 動詞    │
 └─────────┴────────────┴──────────┴─────────┘
 ```
+
+`dependency` is NULL unless the configuration has the token filter `japanese_dependency`, which groups the tokens of a sentence into bunsetsu and finds the bunsetsu each of them depends on. The filter reads a model, which is made for one dictionary. For IPADIC:
+
+```sh
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.2/lindera-dependency-ipadic-7.4.2.zip
+unzip lindera-dependency-ipadic-7.4.2.zip
+```
+
+The filter has to come first among the token filters of the configuration file:
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "/path/to/lindera-ipadic"
+token_filters:
+  - kind: "japanese_dependency"
+    args:
+      model: "/path/to/lindera-dependency-ipadic/dependency.model"
+```
+
+```sql
+SELECT t.surface, t.dependency.bunsetsu, t.dependency.head, t.dependency.role
+FROM (SELECT unnest(lindera_tokenize('彼は赤い花を見た。')) AS t);
+```
+
+```text
+┌─────────┬──────────┬────────┬───────────────┐
+│ surface │ bunsetsu │  head  │     role      │
+│ varchar │  uint32  │ uint32 │    varchar    │
+├─────────┼──────────┼────────┼───────────────┤
+│ 彼      │        0 │      3 │ head          │
+│ は      │        0 │      3 │ function      │
+│ 赤い    │        1 │      2 │ head_function │
+│ 花      │        2 │      3 │ head          │
+│ を      │        2 │      3 │ function      │
+│ 見      │        3 │   NULL │ head          │
+│ た      │        3 │   NULL │ function      │
+│ 。      │        3 │   NULL │ other         │
+└─────────┴──────────┴────────┴───────────────┘
+```
+
+| Field | Meaning |
+| --- | --- |
+| `sentence` | The number of the sentence in the text, from 0 |
+| `bunsetsu` | The number of the bunsetsu of the token in its sentence, from 0 |
+| `head` | The number of the bunsetsu that it depends on; NULL for the last bunsetsu of a sentence |
+| `role` | What the token is in its bunsetsu: `head`, `function`, `head_function` (both) or `other` |
+| `score` | The score of the decision that attached the bunsetsu to its head; 0 where nothing was decided |
+
+The release also has models for UniDic: `lindera-dependency-unidic`, `lindera-dependency-unidic-cwj`, and `lindera-dependency-unidic-csj`. The features `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, and `embed-dependency-unidic-csj` embed a model in the extension, which `model: "embedded://ipadic"` names.
 
 ## Full-text search
 
@@ -187,18 +260,20 @@ Run the tests of the crate, and load the built extension into DuckDB to run the 
 ```sh
 make test
 make e2e
+make test-features
 ```
 
-`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release into `.tmp`, writes a configuration file for it, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file.
+`make e2e` builds the extension in `build/debug`, downloads the IPADIC dictionary of the Lindera release and the model of the dependency filter for it into `.tmp`, writes configuration files for them, and runs every SQL test. `make e2e-release` does the same with the release build in `build/release`, as the CI does. `make test_release` runs the SQL tests on the release build without the dictionary: the tests that tokenize text are skipped unless `LINDERA_TEST_CONFIG_FILE` names a configuration file, and `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` one with the dependency filter. `make test-features` runs the unit tests and the SQL tests with the features that embed IPADIC, UniDic, JUMAN, and the model for IPADIC.
 
 ## Lint
 
-Format the code, then check the format, run clippy on all targets, and check the documentation of the public and the private items with rustdoc, the last two with warnings as errors, as the CI does:
+Format the code, then check the format, run clippy on all targets, without and with the features of `make test-features`, and check the documentation of the public and the private items with rustdoc, clippy and rustdoc with warnings as errors, as the CI does:
 
 ```sh
 make format
 make check-format
 make lint
+make lint-features
 make check-docs
 ```
 

@@ -871,6 +871,7 @@ dependencies = [
  "daachorse",
  "kanaria",
  "lindera-crf",
+ "lindera-dependency",
  "lindera-segmenter",
  "log",
  "regex",
@@ -883,6 +884,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lindera-cc-cedict"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b749c70a51e8a5229353c85da1febe5c7c17f36ddee1178dbbfd5a4cce7d02a6"
+dependencies = [
+ "lindera-dictionary",
+]
+
+[[package]]
 name = "lindera-crf"
 version = "7.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -890,6 +900,15 @@ checksum = "dd46095a8a523234d69e7d7e886805e6dccdc1f8a701a859a87324f59b291989"
 dependencies = [
  "hashbrown",
  "rkyv",
+]
+
+[[package]]
+name = "lindera-dependency"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9f276b77c76414eeba6ac3905c7b12284438f2909c34077abb199d65a9a6388f"
+dependencies = [
+ "lindera-dictionary",
 ]
 
 [[package]]
@@ -945,14 +964,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "lindera-ipadic-neologd"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61d905e114b723ac03490220491eb8a0d2d5fda09646c411601f2fd9ea13c7cd"
+dependencies = [
+ "lindera-dictionary",
+]
+
+[[package]]
+name = "lindera-jieba"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba8351119b059edd6210e2908e49378d1b73275387c63884e64092a3b7f83a76"
+dependencies = [
+ "lindera-dictionary",
+]
+
+[[package]]
+name = "lindera-jumandic"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1c474d9ccf6190d122aaaf5d2eb06fb894893b9e11c282f217421e2be04e734"
+dependencies = [
+ "lindera-dictionary",
+]
+
+[[package]]
+name = "lindera-ko-dic"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88833260b41a1d3e5ea22568c14036160df33ccc89c326bd6b912b1e30fd863b"
+dependencies = [
+ "lindera-dictionary",
+]
+
+[[package]]
 name = "lindera-segmenter"
 version = "7.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8b0f81057b23704e80e803f5118c971d5e9e3edf07c1988c9812bf11d4f1804e"
 dependencies = [
  "anyhow",
+ "lindera-cc-cedict",
  "lindera-dictionary",
  "lindera-ipadic",
+ "lindera-ipadic-neologd",
+ "lindera-jieba",
+ "lindera-jumandic",
+ "lindera-ko-dic",
+ "lindera-unidic",
  "log",
  "percent-encoding",
  "serde",
@@ -960,6 +1021,15 @@ dependencies = [
  "strum",
  "strum_macros",
  "url",
+]
+
+[[package]]
+name = "lindera-unidic"
+version = "7.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e70497512d2d8f8d3aaad99e03c3d22e39b4bba42ded153401fa69db2356ceaf"
+dependencies = [
+ "lindera-dictionary",
 ]
 
 [[package]]

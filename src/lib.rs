@@ -3,7 +3,7 @@
 //!
 //! | Item | Kind | Result |
 //! |---|---|---|
-//! | [`tokenize`] | scalar function `lindera_tokenize(text)` | a list of structs with the surface, the byte offsets, and the details of each token |
+//! | [`tokenize`] | scalar function `lindera_tokenize(text)` | a list of structs with the surface, the byte offsets, the details, and the dependency of each token |
 //! | [`config`] | setting `lindera_config_file` | the Lindera configuration file (`lindera.yml`) of the function |
 //!
 //! The extension adds no function that Lindera does not have: `lindera_tokenize` exposes the
@@ -17,7 +17,8 @@
 //!
 //! The function reads the configuration file that the setting names, or, when it is empty, the
 //! file that the environment variable `LINDERA_CONFIG_FILE` names. The extension embeds no
-//! dictionary: the configuration file points at one on the filesystem.
+//! dictionary by default: the configuration file points at one on the filesystem. A build with an
+//! `embed-*` feature embeds one, which the configuration file names as `embedded://ipadic`.
 
 use duckdb_neo::{Result, duckdb_entrypoint_c_api_v2, extension::Extension};
 

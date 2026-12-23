@@ -1,0 +1,39 @@
+# name: test/sql/lindera_dependency.test
+# description: test the function of the extension lindera with the token filter japanese_dependency
+# group: [lindera]
+
+require lindera
+
+# A configuration file with IPADIC and the token filter japanese_dependency. `make e2e` and
+# `make e2e-release` name one with the dictionary and the model of the Lindera release, and
+# `make test-features` one with those that the extension embeds. Without it, this file is skipped.
+require-env LINDERA_TEST_DEPENDENCY_CONFIG_FILE
+
+statement ok
+SET lindera_config_file = '${LINDERA_TEST_DEPENDENCY_CONFIG_FILE}';
+
+# Each token has its bunsetsu, the bunsetsu that one depends on, and its role. The last bunsetsu of
+# a sentence depends on none.
+query TIIIT
+SELECT t.surface, t.dependency.sentence, t.dependency.bunsetsu, t.dependency.head, t.dependency.role FROM (SELECT unnest(lindera_tokenize('彼は赤い花を見た。')) AS t);
+----
+彼	0	0	3	head
+は	0	0	3	function
+赤い	0	1	2	head_function
+花	0	2	3	head
+を	0	2	3	function
+見	0	3	NULL	head
+た	0	3	NULL	function
+。	0	3	NULL	other
+
+# The sentences of a text are numbered, and the score is a number for every token
+query II
+SELECT max(t.dependency.sentence), count(t.dependency.score) FROM (SELECT unnest(lindera_tokenize('彼は見た。花は赤い。')) AS t);
+----
+1	9
+
+# Inputs spanning several data chunks (STANDARD_VECTOR_SIZE = 2048), with NULL among them
+query III
+SELECT count(l), count(DISTINCT l), sum(len(list_filter([t.dependency FOR t IN l], lambda d: d IS NULL))) FROM (SELECT lindera_tokenize(CASE WHEN i % 5 = 0 THEN NULL ELSE '彼は赤い花を見た。' END) AS l FROM range(5000) r(i));
+----
+4000	1	0

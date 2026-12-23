@@ -1,6 +1,6 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean-all format check-format lint check-docs build test e2e e2e-release bench tag help configure debug release test_debug test_release dictionary
+.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
@@ -32,6 +32,16 @@ $(CI_TOOLS_MAKEFILES):
 # build, because Wasm cannot read a dictionary from the filesystem.
 IS_EXAMPLE=
 TARGET_INFO+=--package lindera-duckdb
+
+# The features that debug, release and build build the extension with, on top of the default ones:
+# none by default, as in a release, whose extension embeds no dictionary. "Embed a dictionary" in
+# README.md lists them.
+FEATURES ?=
+TARGET_INFO+=--features=$(FEATURES)
+
+# The features of the tests of the IPADIC, UniDic and JUMAN configurations and of the dependency
+# filter, which test-features runs and builds the extension with, and lint-features lints.
+TEST_FEATURES := embed-ipadic,embed-unidic,embed-jumandic,embed-dependency-ipadic
 
 # The CI tools cross-compile only for macOS. The release builds the extension for Windows on Arm
 # on an x86_64 runner, with DUCKDB_PLATFORM=windows_arm64.
@@ -74,6 +84,9 @@ check-format: ## Check the format of the code, as the CI does
 lint: ## Run clippy on all targets, with warnings as errors
 	cargo clippy --all-targets --locked -- -D warnings
 
+lint-features: ## Run clippy on all targets with the features of test-features, with warnings as errors
+	cargo clippy --all-targets --locked --features=$(TEST_FEATURES) -- -D warnings
+
 check-docs: ## Check the documentation with rustdoc, with warnings as errors
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --document-private-items
@@ -83,25 +96,35 @@ check-docs: ## Check the documentation with rustdoc, with warnings as errors
 configure: venv platform extension_version ## Make the venv of Python that the tests or the examples need
 
 # The tests in test/sql that tokenize text need a dictionary, which the extension does not embed.
-# dictionary downloads IPADIC from the Lindera release and writes a configuration file for it,
-# which e2e and e2e-release name in LINDERA_TEST_CONFIG_FILE.
+# dictionary downloads IPADIC and the model of the dependency filter for it from the Lindera
+# release, and writes two configuration files, without and with the filter, which e2e and
+# e2e-release name in LINDERA_TEST_CONFIG_FILE and in LINDERA_TEST_DEPENDENCY_CONFIG_FILE.
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
 # (/d/a/...) is not a path that the extension can open on Windows.
 LINDERA_VERSION ?= 7.4.2
 LINDERA_DICTIONARY ?= ipadic
 DICTIONARY_ZIP := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
+MODEL_ZIP := .tmp/lindera-dependency-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
 DICTIONARY_DIR := .tmp/dictionaries/$(LINDERA_VERSION)
 DICTIONARY_PATH := $(DICTIONARY_DIR)/lindera-$(LINDERA_DICTIONARY)
+MODEL_PATH := $(DICTIONARY_DIR)/lindera-dependency-$(LINDERA_DICTIONARY)/dependency.model
 TEST_CONFIG_FILE := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
+TEST_DEPENDENCY_CONFIG_FILE := .tmp/lindera-dependency-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
+TEST_CONFIG_FILES = LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" LINDERA_TEST_DEPENDENCY_CONFIG_FILE="$(TEST_DEPENDENCY_CONFIG_FILE)"
 
-$(DICTIONARY_ZIP):
+$(DICTIONARY_ZIP) $(MODEL_ZIP):
 	mkdir -p .tmp
-	curl -fsSL -o $@.part https://github.com/lindera/lindera/releases/download/v$(LINDERA_VERSION)/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
+	curl -fsSL -o $@.part https://github.com/lindera/lindera/releases/download/v$(LINDERA_VERSION)/$(notdir $@)
 	mv $@.part $@
 
-# The Python of the venv that `make configure` makes unpacks the archive: the Git Bash of the
+# The Python of the venv that `make configure` makes unpacks the archives: the Git Bash of the
 # Windows runners has no unzip.
 $(DICTIONARY_PATH)/metadata.json: $(DICTIONARY_ZIP) | configure/venv
+	mkdir -p $(DICTIONARY_DIR)
+	$(PYTHON_VENV_BIN) -m zipfile -e $< $(DICTIONARY_DIR)
+	touch $@
+
+$(MODEL_PATH): $(MODEL_ZIP) | configure/venv
 	mkdir -p $(DICTIONARY_DIR)
 	$(PYTHON_VENV_BIN) -m zipfile -e $< $(DICTIONARY_DIR)
 	touch $@
@@ -109,42 +132,56 @@ $(DICTIONARY_PATH)/metadata.json: $(DICTIONARY_ZIP) | configure/venv
 $(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
 	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\n' "$(DICTIONARY_PATH)" > $@
 
-dictionary: $(TEST_CONFIG_FILE) ## Download the files that the tests or the examples need from the release of Lindera into .tmp, and write a configuration file for them
+$(TEST_DEPENDENCY_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json $(MODEL_PATH)
+	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\ntoken_filters:\n  - kind: "japanese_dependency"\n    args:\n      model: "%s"\n' "$(DICTIONARY_PATH)" "$(MODEL_PATH)" > $@
+
+dictionary: $(TEST_CONFIG_FILE) $(TEST_DEPENDENCY_CONFIG_FILE) ## Download the files that the tests or the examples need from the release of Lindera into .tmp, and write a configuration file for them
 
 # build, e2e and e2e-release run each step in a make of its own, one after the other, so that
 # make -j does not build the extension before configure: check_configure stops a build that comes
-# first. build writes the extension to build/release/lindera.duckdb_extension.
+# first. build writes the extension to build/release/lindera.duckdb_extension, and
+# make build FEATURES=embed-ipadic one with IPADIC inside.
 build: ## Build the extension in release mode
 	$(MAKE) configure
 	$(MAKE) release
 
-# debug and release build the extension into build/debug and into build/release. They need
-# configure first, as check_configure of extension-ci-tools says.
+# debug and release build the extension with the features in FEATURES, into build/debug and into
+# build/release. They need configure first, as check_configure of extension-ci-tools says.
 debug: build_extension_library_debug build_extension_with_metadata_debug ## Build the extension in debug mode
 release: build_extension_library_release build_extension_with_metadata_release ## Build the extension in release mode, the last step of build
 
 test: ## Run the tests of the Rust code, other than the end-to-end tests
 	cargo test --locked
 
+# test-features runs the unit tests that need the features in TEST_FEATURES, and builds the
+# extension with them, in debug mode. On that build, it runs the SQL tests in test/sql with the
+# dictionary and the model that the extension embeds, which the files in test/config name.
+test-features: ## Run the tests and the checks that need the features of the dictionaries and the dependency filter
+	cargo test --locked --features=$(TEST_FEATURES)
+	$(MAKE) configure
+	$(MAKE) debug FEATURES=$(TEST_FEATURES)
+	LINDERA_TEST_CONFIG_FILE=test/config/ipadic.yml LINDERA_TEST_DEPENDENCY_CONFIG_FILE=test/config/dependency-ipadic.yml $(MAKE) test_debug
+
 # test_debug and test_release run the SQL tests in test/sql on build/debug and on build/release,
 # with the test runner in the venv. The tests that tokenize text run only when
-# LINDERA_TEST_CONFIG_FILE names a configuration file.
+# LINDERA_TEST_CONFIG_FILE names a configuration file, and those of the dependency filter only when
+# LINDERA_TEST_DEPENDENCY_CONFIG_FILE names one with the filter.
 test_debug: test_extension_debug ## Run the end-to-end tests on the extension in debug mode, without building it
 test_release: test_extension_release ## Run the end-to-end tests on the extension in release mode, without building it
 
 # e2e and e2e-release run the SQL tests in test/sql on build/debug and on build/release, with the
-# dictionary that dictionary downloads, which they name in LINDERA_TEST_CONFIG_FILE.
+# dictionary and the model that dictionary downloads, which TEST_CONFIG_FILES names.
 e2e: ## Build the extension in debug mode, and run the end-to-end tests
 	$(MAKE) configure
 	$(MAKE) debug
 	$(MAKE) dictionary
-	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_debug
+	$(TEST_CONFIG_FILES) $(MAKE) test_debug
 
 e2e-release: ## Build the extension in release mode, and run the end-to-end tests on it
 	$(MAKE) configure
 	$(MAKE) release
 	$(MAKE) dictionary
-	LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" $(MAKE) test_release
+	$(TEST_CONFIG_FILES) $(MAKE) test_release
 
 # bench compares tokenize of this crate with tokenize of Lindera, which it calls: the difference is
 # the cost of the copies for DuckDB. It needs neither the extension nor the dictionary in .tmp.

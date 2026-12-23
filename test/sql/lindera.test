@@ -14,7 +14,7 @@ require lindera
 query TTT
 SELECT function_name, parameters, return_type FROM duckdb_functions() WHERE function_name LIKE 'lindera%' ORDER BY function_name;
 ----
-lindera_tokenize	[text]	STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[])[]
+lindera_tokenize	[text]	STRUCT(surface VARCHAR, byte_start UBIGINT, byte_end UBIGINT, details VARCHAR[], dependency STRUCT(sentence UINTEGER, bunsetsu UINTEGER, head UINTEGER, "role" VARCHAR, score DOUBLE))[]
 
 # The setting is empty by default
 query T
