@@ -169,3 +169,32 @@ jobs:
           fi
           gh release upload "$TAG" archives/*.zip --clobber
           gh release edit "$TAG" --draft=false --latest
+
+  # After the release, so that a failure of a build publishes no crate: crates.io deletes no version.
+  # A version that is there already is left as it is, so that this job can run again.
+  publish-crate:
+    name: Publish crate
+    needs: [publish-release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Publish crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_TOKEN }}
+        run: |
+          version=$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name=="lindera-duckdb") | .version')
+          versions=$(curl -s -XGET https://crates.io/api/v1/crates/lindera-duckdb | jq -r 'select(.versions != null) | .versions[].num')
+          # One version to a line, matched whole and as a fixed string: 7.4.2 is not in 7.4.20.
+          if printf '%s\n' "$versions" | grep -Fxq "$version"; then
+            echo "lindera-duckdb $version is already published."
+          else
+            cargo publish
+          fi

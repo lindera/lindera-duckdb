@@ -1,6 +1,6 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary test-wasm
+.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary test-wasm build_library_debug build_library_release
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
@@ -28,13 +28,19 @@ include $(CI_TOOLS_MAKEFILES)
 $(CI_TOOLS_MAKEFILES):
 	test -f $@ || git submodule update --init extension-ci-tools
 
-# For DuckDB-Wasm, build the static library of the crate rather than the example that the CI tools
-# expect: an example would take the features of the dev-dependencies, and embed IPADIC.
-IS_EXAMPLE=
+# DuckDB loads a cdylib, and extension-ci-tools links the module for DuckDB-Wasm from a staticlib.
+# It is not built from the example that the CI tools expect: an example would take the features of
+# the dev-dependencies, and embed IPADIC.
+CRATE_TYPE=cdylib
 ifneq ($(DUCKDB_WASM_PLATFORM),)
+  CRATE_TYPE=staticlib
   TARGET_INFO=--target $(TARGET)
 endif
 TARGET_INFO+=--package lindera-duckdb
+
+# The library that cargo makes. The CI tools expect the name of the extension, lindera, which is the
+# name of a crate that this one depends on.
+CRATE_LIBNAME=$(subst $(EXTENSION_NAME),lindera_duckdb,$(RUST_LIBNAME))
 
 # The features that debug, release and build build the extension with, on top of the default ones:
 # none by default, as in a release, whose extension embeds no dictionary. "Embed a dictionary" in
@@ -66,6 +72,7 @@ TEST_FEATURES := embed-ipadic,embed-unidic,embed-jumandic,embed-dependency-ipadi
 ##@ Targets of both lindera-duckdb and lindera-sqlite
 
 clean: clean_build clean_rust ## Remove the outputs of the build
+	cargo clean --manifest-path examples/rust/Cargo.toml
 
 # clean-all removes the venv in configure and the dictionaries in .tmp.
 clean-all: clean_configure clean ## Do what clean does, and remove the venv and the downloaded files
@@ -73,17 +80,24 @@ clean-all: clean_configure clean ## Do what clean does, and remove the venv and 
 
 format: ## Format the code
 	cargo fmt --all
+	cargo fmt --manifest-path examples/rust/Cargo.toml
 
 check-format: ## Check the format of the code, as the CI does
 	cargo fmt --all -- --check
+	cargo fmt --manifest-path examples/rust/Cargo.toml -- --check
 
+# lint covers the crate as the extension and, with the feature static, as a library of an application.
 lint: ## Run clippy on all targets, with warnings as errors
 	cargo clippy --all-targets --locked -- -D warnings
+	cargo clippy --all-targets --locked --no-default-features --features=static -- -D warnings
+	cargo clippy --manifest-path examples/rust/Cargo.toml --all-targets --locked -- -D warnings
 
 lint-features: ## Run clippy on all targets with the features of test-features, with warnings as errors
 	cargo clippy --all-targets --locked --features=$(TEST_FEATURES) -- -D warnings
 
 check-docs: ## Check the documentation with rustdoc, with warnings as errors
+	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --no-default-features --features=static,dependency
+	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --no-default-features --features=static,dependency --document-private-items
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --document-private-items
 
@@ -144,8 +158,23 @@ build: ## Build the extension in release mode
 
 # debug and release build the extension with the features in FEATURES, into build/debug and into
 # build/release. They need configure first, as check_configure of extension-ci-tools says.
-debug: build_extension_library_debug build_extension_with_metadata_debug ## Build the extension in debug mode
-release: build_extension_library_release build_extension_with_metadata_release ## Build the extension in release mode, the last step of build
+#
+# They build one crate type with cargo rustc, in place of the rules of the CI tools, which run cargo
+# build: that makes the crate type in Cargo.toml, a library for Rust, and with a cdylib next to it
+# there, cargo would leave LTO out of the extension, without a warning.
+# The rule of the CI tools that adds the metadata also asks for their build, which -o takes as done.
+debug: build_library_debug ## Build the extension in debug mode
+	$(MAKE) -o build_extension_library_debug build_extension_with_metadata_debug
+release: build_library_release ## Build the extension in release mode, the last step of build
+	$(MAKE) -o build_extension_library_release build_extension_with_metadata_release
+
+build_library_debug: PROFILE=debug
+build_library_release: PROFILE=release
+build_library_release: PROFILE_FLAG=--release
+build_library_debug build_library_release: check_configure
+	cargo rustc --lib --crate-type $(CRATE_TYPE) $(PROFILE_FLAG) $(TARGET_INFO)
+	mkdir -p $(EXTENSION_BUILD_PATH)/$(PROFILE)/extension/$(EXTENSION_NAME)
+	cp $(TARGET_PATH)/$(PROFILE)/$(CRATE_LIBNAME) $(EXTENSION_BUILD_PATH)/$(PROFILE)/$(EXTENSION_LIB_FILENAME)
 
 test: ## Run the tests of the Rust code, other than the end-to-end tests
 	cargo test --locked
@@ -167,18 +196,21 @@ test_debug: test_extension_debug ## Run the end-to-end tests on the extension in
 test_release: test_extension_release ## Run the end-to-end tests on the extension in release mode, without building it
 
 # e2e and e2e-release run the SQL tests in test/sql on build/debug and on build/release, with the
-# dictionary and the model that dictionary downloads, which TEST_CONFIG_FILES names.
+# dictionary and the model that dictionary downloads, which TEST_CONFIG_FILES names. They then run
+# the tests of examples/rust, an application that has the extension in its binary.
 e2e: ## Build the extension in debug mode, and run the end-to-end tests
 	$(MAKE) configure
 	$(MAKE) debug
 	$(MAKE) dictionary
 	$(TEST_CONFIG_FILES) $(MAKE) test_debug
+	$(TEST_CONFIG_FILES) cargo test --manifest-path examples/rust/Cargo.toml --locked
 
 e2e-release: ## Build the extension in release mode, and run the end-to-end tests on it
 	$(MAKE) configure
 	$(MAKE) release
 	$(MAKE) dictionary
 	$(TEST_CONFIG_FILES) $(MAKE) test_release
+	$(TEST_CONFIG_FILES) cargo test --manifest-path examples/rust/Cargo.toml --locked
 
 # bench compares tokenize of this crate with tokenize of Lindera, which it calls: the difference is
 # the cost of the copies for DuckDB. It needs neither the extension nor the dictionary in .tmp.

@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use duckdb_neo::{
-    DuckDBType, Error, FromValue, Result, ToValue,
+    DuckDBType, FromValue, Result, ToValue,
     connection::{Context, SettingScope},
     custom_option::{CustomOptionBuilder, CustomOptionCallbacks},
     extension::Extension,
@@ -45,17 +45,15 @@ pub fn resolve_config_file(
     }
 }
 
-/// Reads the configuration file of the query that `context` binds.
+/// Reads the setting for the query that `context` binds: None when it is NULL or empty.
 ///
 /// # Errors
 ///
-/// Fails when the setting cannot be read, or when neither the setting nor `LINDERA_CONFIG_FILE`
-/// names a file.
-pub fn config_file(context: &Context) -> Result<PathBuf> {
+/// Fails when the setting cannot be read.
+pub fn setting(context: &Context) -> Result<Option<String>> {
     let (value, _) = context.config()?.get_value(CONFIG_FILE_SETTING)?;
     let setting = String::from_value(&value)?;
-    resolve_config_file(setting.as_deref(), std::env::var_os(CONFIG_FILE_ENV))
-        .map_err(Error::invalid_input)
+    Ok(setting.filter(|value| !value.is_empty()))
 }
 
 /// Keeps every value of the setting; NULL and the empty string both mean "not set".
