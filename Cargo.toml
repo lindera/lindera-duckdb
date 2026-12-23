@@ -11,8 +11,9 @@ publish = false
 [lib]
 # The build tooling of extension-ci-tools expects `lib<extension name>.so`.
 name = "lindera"
-# Only a cdylib: with an rlib next to it, cargo builds the extension without LTO.
-crate-type = ["cdylib"]
+# A cdylib for DuckDB, and a staticlib for DuckDB-Wasm, which extension-ci-tools links into a Wasm
+# module. No rlib: with one next to them, cargo builds the extension without LTO.
+crate-type = ["cdylib", "staticlib"]
 # Otherwise `cargo bench` also runs the unit test binary, which does not know the options of criterion.
 bench = false
 
@@ -70,6 +71,11 @@ duckdb-neo = { version = "=0.20001.0", features = ["build-extension"] }
 # The default features, `mmap` and `analysis`, without an embedded dictionary: users point
 # `lindera.yml` at a dictionary they download, unless they build with an `embed-*` feature.
 lindera = "7.4.2"
+
+# The build for DuckDB-Wasm parses the configuration file itself, with the crates of Lindera.
+[target.'cfg(target_os = "emscripten")'.dependencies]
+serde_json = "1"
+serde_yaml_ng = "0.10"
 
 [dev-dependencies]
 criterion = "0.8.2"

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use duckdb_neo::{Error, Result, connection::Context};
 use lindera::analysis::tokenizer::Tokenizer;
 
-use crate::{cache, config};
+use crate::config;
 
 /// The tokenizer a call site uses, chosen when the query is bound.
 ///
@@ -27,7 +27,11 @@ impl TokenizerBind {
     /// Fails when no configuration file is set, or when it does not make a tokenizer.
     pub fn new(context: &Context) -> Result<Self> {
         let config_file = config::config_file(context)?;
-        let tokenizer = cache::tokenizer(&config_file).map_err(Error::invalid_input)?;
+        #[cfg(not(target_os = "emscripten"))]
+        let tokenizer = crate::cache::tokenizer(&config_file);
+        #[cfg(target_os = "emscripten")]
+        let tokenizer = crate::wasm::tokenizer(context, &config_file.to_string_lossy());
+        let tokenizer = tokenizer.map_err(Error::invalid_input)?;
         Ok(Self {
             config_file,
             tokenizer,
