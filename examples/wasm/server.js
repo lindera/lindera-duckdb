@@ -10,7 +10,7 @@ const here = import.meta.dirname;
 const { version } = JSON.parse(readFileSync(join(here, 'package.json')));
 
 /**
- * What `make wasm_eh` builds. LINDERA_EXTENSION names another file, such as that of a release,
+ * What `make wasm` builds. LINDERA_EXTENSION names another file, such as that of a release,
  * relative to the directory where npm was called, which npm gives in INIT_CWD.
  */
 const EXTENSION = process.env.LINDERA_EXTENSION

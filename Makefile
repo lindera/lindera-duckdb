@@ -1,6 +1,6 @@
 # Every target of this Makefile is phony: the directories build, configure and test exist, and make
 # would take a target of the same name for up to date.
-.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary test-wasm build_library_debug build_library_release
+.PHONY: clean clean-all format check-format lint lint-features check-docs build test test-features e2e e2e-release bench tag help configure debug release test_debug test_release dictionary wasm test-wasm build_library_debug build_library_release
 
 PROJ_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
@@ -60,9 +60,9 @@ TEST_FEATURES := embed-ipadic,embed-unidic,embed-jumandic,embed-dependency-ipadi
 #############################################
 
 # These targets have the names, the descriptions and the options of the targets of lindera-sqlite,
-# but for the names DuckDB and SQLite, in the same order. Their commands are those that the DuckDB
-# extension needs. What lindera-duckdb alone does is in the comments above the targets, not in
-# their descriptions.
+# but for the names of the products (DuckDB and SQLite, DuckDB-Wasm and SQLite WASM), in the same
+# order. Their commands are those that the DuckDB extension needs. What lindera-duckdb alone does is
+# in the comments above the targets, not in their descriptions.
 #
 # The build pipeline of DuckDB runs some of these targets by name: configure, through configure_ci
 # of extension-ci-tools, then debug or release, and test_debug or test_release. It also runs
@@ -212,6 +212,20 @@ e2e-release: ## Build the extension in release mode, and run the end-to-end test
 	$(TEST_CONFIG_FILES) $(MAKE) test_release
 	$(TEST_CONFIG_FILES) cargo test --manifest-path examples/rust/Cargo.toml --locked
 
+# wasm builds the extension with the features in FEATURES into
+# build/wasm_eh/release/lindera.duckdb_extension.wasm. wasm_eh, which extension-ci-tools defines, is
+# the name of the platform of DuckDB-Wasm. It needs emcc of Emscripten.
+wasm: ## Build the extension for DuckDB-Wasm
+	$(MAKE) wasm_eh
+
+# test-wasm needs Node.js and Chrome too. The dictionary comes after the build, as it needs the venv
+# of configure.
+test-wasm: ## Build the extension for DuckDB-Wasm, and test it and its example in Chrome
+	$(MAKE) wasm
+	$(MAKE) $(DICTIONARY_PATH)/metadata.json
+	npm ci --prefix examples/wasm
+	LINDERA_TEST_ARCHIVE="$(DICTIONARY_ZIP)" LINDERA_TEST_DICTIONARY="$(DICTIONARY_PATH)" npm test --prefix examples/wasm
+
 # bench compares tokenize of this crate with tokenize of Lindera, which it calls: the difference is
 # the cost of the copies for DuckDB. It needs neither the extension nor the dictionary in .tmp.
 bench: ## Run benchmarks
@@ -231,19 +245,3 @@ tag: ## Make a new tag for the current version, which starts the Release workflo
 help: ## Show help
 	@echo "Available targets:"
 	@awk 'BEGIN { FS = ":.*## " } /^##@ / { head[++n] = substr($$0, 5); s = n; next } /^[a-zA-Z0-9_-]+:.*## / { name[++n] = $$1; desc[n] = $$2; sec[n] = s; if (length($$1) > w[s]) w[s] = length($$1) } END { for (i = 1; i <= n; i++) if (i in head) printf "\n%s:\n", head[i]; else printf "  %-" w[sec[i]] "s  %s\n", name[i], desc[i] }' $(firstword $(MAKEFILE_LIST))
-
-#############################################
-### Targets of lindera-duckdb only
-#############################################
-
-##@ Targets of lindera-duckdb only
-
-# The test-wasm of lindera-sqlite tests its build for SQLite WASM. extension-ci-tools defines
-# wasm_eh, which builds the extension with the features in FEATURES into
-# build/wasm_eh/release/lindera.duckdb_extension.wasm. It needs emcc of Emscripten; the tests need
-# Node.js and Chrome too. The dictionary comes after the build, as it needs the venv of configure.
-test-wasm: ## Build the extension for DuckDB-Wasm, and test it and its example in Chrome
-	$(MAKE) wasm_eh
-	$(MAKE) $(DICTIONARY_PATH)/metadata.json
-	npm ci --prefix examples/wasm
-	LINDERA_TEST_ARCHIVE="$(DICTIONARY_ZIP)" LINDERA_TEST_DICTIONARY="$(DICTIONARY_PATH)" npm test --prefix examples/wasm

@@ -20,7 +20,7 @@ cd lindera-duckdb
 make build
 ```
 
-The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names, and the same descriptions but for `test-wasm`.
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names and descriptions.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
@@ -319,14 +319,14 @@ The extension also runs in a browser, in [DuckDB-Wasm](https://github.com/duckdb
 
 ```sh
 rustup target add wasm32-unknown-emscripten
-make wasm_eh
+make wasm
 npm ci --prefix examples/wasm
 npm start --prefix examples/wasm
 ```
 
 Open <http://localhost:8080>. The page downloads IPADIC from the Lindera release once, and keeps it in the browser.
 
-`make wasm_eh` writes the extension to `build/wasm_eh/release/lindera.duckdb_extension.wasm`, and takes `FEATURES` as `make build` does. To run the example with an extension that is built already, name the file in `LINDERA_EXTENSION`.
+`make wasm` writes the extension to `build/wasm_eh/release/lindera.duckdb_extension.wasm`, and takes `FEATURES` as `make build` does. To run the example with an extension that is built already, name the file in `LINDERA_EXTENSION`.
 
 ### Use it in an application
 
