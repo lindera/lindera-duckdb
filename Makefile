@@ -112,7 +112,7 @@ configure: venv platform extension_version ## Make the venv of Python that the t
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
 # (/d/a/...) is not a path that the extension can open on Windows. The example in examples/wasm
 # downloads the dictionaries of the version in its package.json, which has to be the same.
-LINDERA_VERSION ?= 7.4.2
+LINDERA_VERSION ?= 7.4.3
 LINDERA_DICTIONARY ?= ipadic
 DICTIONARY_ZIP := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
 MODEL_ZIP := .tmp/lindera-dependency-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
@@ -238,10 +238,10 @@ help: ## Show help
 
 ##@ Targets of lindera-duckdb only
 
-# lindera-sqlite has no build for the browser. extension-ci-tools defines wasm_eh, which builds the
-# extension with the features in FEATURES into build/wasm_eh/release/lindera.duckdb_extension.wasm.
-# It needs emcc of Emscripten; the tests need Node.js and Chrome too. The dictionary comes after the
-# build, as it needs the venv of configure.
+# The test-wasm of lindera-sqlite tests its build for SQLite WASM. extension-ci-tools defines
+# wasm_eh, which builds the extension with the features in FEATURES into
+# build/wasm_eh/release/lindera.duckdb_extension.wasm. It needs emcc of Emscripten; the tests need
+# Node.js and Chrome too. The dictionary comes after the build, as it needs the venv of configure.
 test-wasm: ## Build the extension for DuckDB-Wasm, and test it and its example in Chrome
 	$(MAKE) wasm_eh
 	$(MAKE) $(DICTIONARY_PATH)/metadata.json

@@ -142,9 +142,8 @@ jobs:
       - name: Run test
         run: make test-features
 
-  # The extension for DuckDB-Wasm, which lindera-sqlite has no counterpart of. The tests load it, and
-  # the example in examples/wasm, in the Chrome of the runner, with the dictionary of the Lindera
-  # release that they download.
+  # The extension for DuckDB-Wasm. The tests load it, and the example in examples/wasm, in the Chrome
+  # of the runner, with the dictionary of the Lindera release that they download.
   test-wasm:
     name: Test Wasm
     strategy:

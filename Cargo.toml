@@ -2,7 +2,7 @@
 name = "lindera-duckdb"
 description = "DuckDB extension that tokenizes text with Lindera"
 # Follows the version of Lindera, as lindera-sqlite does.
-version = "7.4.2"
+version = "7.4.3"
 edition = "2024"
 license = "MIT"
 documentation = "https://docs.rs/lindera-duckdb"
@@ -60,7 +60,7 @@ embed-cjk = [
     "embed-ipadic",
     "embed-ko-dic",
     "embed-jieba",
-] # Include CJK dictionaries (IPADIC, ko-dic, Jieba). Mirrors lindera 7.4.2's
+] # Include CJK dictionaries (IPADIC, ko-dic, Jieba). Mirrors lindera 7.4.3's
 # `embed-cjk`; re-check this composition when bumping the lindera dependency.
 
 # The token filter `japanese_dependency`, which writes a dependency analysis on each token.
@@ -86,7 +86,7 @@ embed-dependency-unidic-csj = [
 duckdb-neo = { version = "=0.20001.0", default-features = false }
 # The default features, `mmap` and `analysis`, without an embedded dictionary: users point
 # `lindera.yml` at a dictionary they download, unless they build with an `embed-*` feature.
-lindera = "7.4.2"
+lindera = "7.4.3"
 
 # The build for DuckDB-Wasm parses the configuration file itself, with the crates of Lindera.
 [target.'cfg(target_os = "emscripten")'.dependencies]
@@ -98,7 +98,7 @@ criterion = "0.8.2"
 # The unit tests of the tokenizer cache and the benchmark build tokenizers from
 # `embedded://ipadic`. Dev-dependency features apply only to the tests and the benchmark, so the
 # extension still embeds no dictionary by default.
-lindera = { version = "7.4.2", features = ["embed-ipadic"] }
+lindera = { version = "7.4.3", features = ["embed-ipadic"] }
 
 [[bench]]
 name = "bench"

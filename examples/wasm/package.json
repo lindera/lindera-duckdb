@@ -1,6 +1,6 @@
 {
   "name": "lindera-duckdb-wasm-example",
-  "version": "7.4.2",
+  "version": "7.4.3",
   "description": "Example of the DuckDB extension lindera in a browser, with DuckDB-Wasm",
   "private": true,
   "type": "module",

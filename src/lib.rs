@@ -20,7 +20,7 @@
 //! [dependencies]
 //! duckdb = { version = "=1.20001.0", features = ["bundled"] }
 //! lindera = "7.4"
-//! lindera-duckdb = { version = "7.4.2", default-features = false, features = ["static", "embed-ipadic"] }
+//! lindera-duckdb = { version = "7.4.3", default-features = false, features = ["static", "embed-ipadic"] }
 //! ```
 //!
 //! `register_extension_with_tokenizer` registers the extension with a tokenizer that the
