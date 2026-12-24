@@ -18,5 +18,5 @@ bundled = ["duckdb/bundled"]
 # duckdb has the version of the DuckDB of lindera-duckdb: Cargo links one libduckdb-sys into a build.
 [dependencies]
 duckdb = "=1.20001.0"
-lindera = { version = "7.4.2", features = ["embed-ipadic"] }
+lindera = { version = "7.4.3", features = ["embed-ipadic"] }
 lindera-duckdb = { path = "../..", default-features = false, features = ["static"] }

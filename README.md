@@ -20,7 +20,7 @@ cd lindera-duckdb
 make build
 ```
 
-The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names and descriptions, except `test-wasm`.
+The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names, and the same descriptions but for `test-wasm`.
 
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
@@ -58,8 +58,8 @@ A configuration file names an embedded dictionary with `embedded://`, such as `d
 Download a dictionary of the Lindera release whose version matches the extension, and unpack it. For IPADIC:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.2/lindera-ipadic-7.4.2.zip
-unzip lindera-ipadic-7.4.2.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+unzip lindera-ipadic-7.4.3.zip
 ```
 
 The archive unpacks into the directory `lindera-ipadic`. The release also has `lindera-unidic`, `lindera-jumandic`, and `lindera-ipadic-neologd` for Japanese, `lindera-ko-dic` for Korean, and `lindera-cc-cedict` and `lindera-jieba` for Chinese.
@@ -132,8 +132,8 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 `dependency` is NULL unless the configuration has the token filter `japanese_dependency`, which groups the tokens of a sentence into bunsetsu and finds the bunsetsu each of them depends on. The filter reads a model, which is made for one dictionary. For IPADIC:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.2/lindera-dependency-ipadic-7.4.2.zip
-unzip lindera-dependency-ipadic-7.4.2.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
+unzip lindera-dependency-ipadic-7.4.3.zip
 ```
 
 The filter has to come first among the token filters of the configuration file:
@@ -261,7 +261,7 @@ An application in Rust can link lindera-duckdb into its own binary, in place of 
 [dependencies]
 duckdb = { version = "=1.20001.0", features = ["bundled"] }
 lindera = "7.4"
-lindera-duckdb = { version = "7.4.2", default-features = false, features = ["static", "embed-ipadic"] }
+lindera-duckdb = { version = "7.4.3", default-features = false, features = ["static", "embed-ipadic"] }
 ```
 
 `register_extension_with_tokenizer` registers the extension with a tokenizer of Lindera that the application makes in code, with no configuration file. Every database that the process opens after the call has `lindera_tokenize`, without a `LOAD`:
