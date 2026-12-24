@@ -33,5 +33,9 @@ venv
 # Downloaded dictionaries and the configuration files of the tests
 /.tmp
 
+# The dictionaries downloaded for the example of the DuckDB CLI
+/examples/cli/lindera-*/
+/examples/cli/lindera-*.zip
+
 # Packages of the example of DuckDB-Wasm
 node_modules
