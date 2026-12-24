@@ -8,7 +8,7 @@ DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_t
 2. Build an FTS index on that column
 3. Tokenize the query the same way before passing it to `match_bm25()`
 
-The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it, or [build an extension that embeds one](#embed-a-dictionary). An application in Rust can also [link it into its own binary](#link-into-a-rust-application), with DuckDB and a dictionary.
+The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases) and point a Lindera configuration file (`lindera.yml`) at it, as [`examples/cli`](examples/cli) does, or [build an extension that embeds one](#embed-a-dictionary). An application in Rust can also [link it into its own binary](#link-into-a-rust-application), with DuckDB and a dictionary.
 
 ## Build
 
@@ -180,6 +180,8 @@ FROM (SELECT unnest(lindera_tokenize('彼は赤い花を見た。')) AS t);
 The release also has models for UniDic: `lindera-dependency-unidic`, `lindera-dependency-unidic-cwj`, and `lindera-dependency-unidic-csj`. The features `embed-dependency-ipadic`, `embed-dependency-unidic`, `embed-dependency-unidic-cwj`, and `embed-dependency-unidic-csj` embed a model in the extension, which `model: "embedded://ipadic"` names.
 
 ## Full-text search
+
+[`examples/cli`](examples/cli) has the first search of this section as a SQL file, with a configuration file for a downloaded dictionary, to run in the DuckDB CLI.
 
 Store the surfaces of the tokens, joined by spaces, next to the original text:
 
