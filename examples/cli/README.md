@@ -18,6 +18,15 @@ unzip lindera-ipadic-7.4.3.zip
 duckdb -unsigned -f search.sql
 ```
 
+In PowerShell on Windows, call `curl.exe` and unpack the archive with `tar`, as ["Get a dictionary"](../../README.md#get-a-dictionary) of the README of the repository says:
+
+```powershell
+cd examples/cli
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+tar -xf lindera-ipadic-7.4.3.zip
+duckdb -unsigned -f search.sql
+```
+
 `-unsigned` lets DuckDB load an extension that is built locally. `INSTALL fts` downloads the extension `fts` the first time.
 
 The first table has the tokens of `東京に行く`, and the second the documents that have any of the words of the query `東京 限定`, the best match first:
