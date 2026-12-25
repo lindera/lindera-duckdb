@@ -22,6 +22,14 @@ make build
 
 The Makefiles of the build are in the submodule `extension-ci-tools`. In a clone without `--recurse-submodules`, `make` checks out the submodule before it runs the target. `make` with no target lists the targets. [lindera-sqlite](https://github.com/lindera/lindera-sqlite) has all of them too, with the same names and descriptions.
 
+On Windows, run `make` in Git Bash, the shell of Git for Windows: the recipes run in its `sh`, with its commands such as `awk`. Git Bash has no `make` of its own: install GNU Make apart, for example with `winget install ezwinports.make`. The Makefiles run Python as `python3`, and on Windows, `python3` and `python` can be aliases that open the Microsoft Store in place of Python. Name in `PYTHON_BIN` a command that runs your Python, one whose `--version` prints a version of Python, as the CI does. For the Python of `uv python install 3.12`:
+
+```sh
+python3.12 --version
+export PYTHON_BIN=python3.12
+make build
+```
+
 The extension is written to `build/release/lindera.duckdb_extension`. It loads only into DuckDB v2.0.1, the version it is built for (`TARGET_DUCKDB_VERSION` in the `Makefile`). DuckDB loads a locally built extension only with unsigned extensions allowed:
 
 ```sh
@@ -60,6 +68,13 @@ Download a dictionary of the Lindera release whose version matches the extension
 ```sh
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
 unzip lindera-ipadic-7.4.3.zip
+```
+
+In PowerShell on Windows, call `curl.exe`, as `curl` is another command in Windows PowerShell, and unpack the archive with `tar`, as Windows has no `unzip`:
+
+```powershell
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+tar -xf lindera-ipadic-7.4.3.zip
 ```
 
 The archive unpacks into the directory `lindera-ipadic`. The release also has `lindera-unidic`, `lindera-jumandic`, and `lindera-ipadic-neologd` for Japanese, `lindera-ko-dic` for Korean, and `lindera-cc-cedict` and `lindera-jieba` for Chinese.
@@ -134,6 +149,13 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 ```sh
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
 unzip lindera-dependency-ipadic-7.4.3.zip
+```
+
+In PowerShell on Windows:
+
+```powershell
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
+tar -xf lindera-dependency-ipadic-7.4.3.zip
 ```
 
 The filter has to come first among the token filters of the configuration file:
