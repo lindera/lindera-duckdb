@@ -8,8 +8,8 @@
 //! | `extension`, on by default | the extension `lindera`, which DuckDB loads from a file with `LOAD` |
 //! | `static` | a library that an application in Rust links, with the extension in its own binary |
 //!
-//! `make build` makes the extension, as
-//! [README.md](https://github.com/lindera/lindera-duckdb#build) describes.
+//! The [documentation](https://lindera.github.io/lindera-duckdb/) has a guide for the users of the
+//! extension, and one for its developers.
 //!
 //! # Linking into a Rust application
 //!

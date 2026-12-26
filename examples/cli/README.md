@@ -1,6 +1,6 @@
 # Search with a downloaded dictionary
 
-This example tokenizes text and searches it with DuckDB's `fts` extension in the DuckDB CLI, with IPADIC downloaded from the [Lindera releases](https://github.com/lindera/lindera/releases). It needs the DuckDB CLI v2.0.1 and an extension built with `make build`, as the [README of the repository](../../README.md#build) says.
+This example tokenizes text and searches it with DuckDB's `fts` extension in the DuckDB CLI, with IPADIC downloaded from the [Lindera releases](https://github.com/lindera/lindera/releases). It needs the DuckDB CLI v2.0.1 and an extension built with `make build`, as [Build](https://lindera.github.io/lindera-duckdb/development/build.html) says.
 
 | File | Contents |
 | --- | --- |
@@ -18,7 +18,7 @@ unzip lindera-ipadic-7.4.3.zip
 duckdb -unsigned -f search.sql
 ```
 
-In PowerShell on Windows, call `curl.exe` and unpack the archive with `tar`, as ["Get a dictionary"](../../README.md#get-a-dictionary) of the README of the repository says:
+In PowerShell on Windows, call `curl.exe` and unpack the archive with `tar`, as [Configuration](https://lindera.github.io/lindera-duckdb/guide/configuration.html#get-a-dictionary) says:
 
 ```powershell
 cd examples/cli

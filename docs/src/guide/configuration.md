@@ -1,0 +1,165 @@
+# Configuration
+
+`lindera_tokenize` needs two things: a dictionary, and a Lindera configuration file that names it.
+
+## Get a dictionary
+
+Download a dictionary from the [release of Lindera](https://github.com/lindera/lindera/releases) whose version matches the extension, and unpack it. For IPADIC:
+
+```sh
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+unzip lindera-ipadic-7.4.3.zip
+```
+
+In PowerShell on Windows:
+
+```powershell
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
+tar -xf lindera-ipadic-7.4.3.zip
+```
+
+The archive unpacks into the directory `lindera-ipadic`. The release has these dictionaries, each in an archive `<name>-7.4.3.zip`:
+
+| Name | Language | Dictionary | Archive | Unpacked |
+| --- | --- | --- | --- | --- |
+| `lindera-ipadic` | Japanese | IPADIC | 11 MB | 48 MB |
+| `lindera-ipadic-neologd` | Japanese | IPADIC NEologd, with many new words and names | 142 MB | 737 MB |
+| `lindera-unidic` | Japanese | UniDic | 46 MB | 199 MB |
+| `lindera-unidic-cwj` | Japanese | UniDic for written Japanese | 744 MB | 1305 MB |
+| `lindera-unidic-csj` | Japanese | UniDic for spoken Japanese | 758 MB | 1327 MB |
+| `lindera-jumandic` | Japanese | JUMAN | 22 MB | 131 MB |
+| `lindera-sudachidict` | Japanese | SudachiDict | 131 MB | 592 MB |
+| `lindera-ko-dic` | Korean | ko-dic | 20 MB | 86 MB |
+| `lindera-cc-cedict` | Chinese | CC-CEDICT | 7 MB | 23 MB |
+| `lindera-jieba` | Chinese | Jieba | 15 MB | 51 MB |
+
+The dictionaries split text into words of different lengths, and give different details for each word. The [documentation of Lindera](https://lindera.github.io/lindera/concepts/dictionaries.html) describes them.
+
+## Write the configuration file
+
+A configuration file is a YAML file, for example `lindera.yml`, that names the directory of the dictionary:
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "/path/to/lindera-ipadic"
+```
+
+A relative path in the file is resolved against the working directory of the DuckDB process, not against the directory of the file.
+
+The [documentation of Lindera](https://lindera.github.io/lindera/lindera-analysis/configuration.html) lists every key of the file. The sections below show those that matter most for a search.
+
+### Split compound words
+
+With `mode: "decompose"`, long compound words are split into their parts, so that a search for 空港 finds 関西国際空港:
+
+| `mode` | Tokens of 関西国際空港で買った |
+| --- | --- |
+| `"normal"` | 関西国際空港 で 買っ た |
+| `"decompose"` | 関西 国際 空港 で 買っ た |
+
+### Filter the tokens
+
+Character filters change the text before it is split, and token filters change, merge, or drop the tokens. This file normalizes the characters, turns the words into their base forms, and drops particles, auxiliary verbs, and punctuation:
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "/path/to/lindera-ipadic"
+
+character_filters:
+  - kind: "unicode_normalize"
+    args:
+      kind: "nfkc"
+
+token_filters:
+  - kind: "japanese_base_form"
+  - kind: "japanese_stop_tags"
+    args:
+      tags:
+        - "助詞,格助詞,一般"
+        - "助詞,格助詞,引用"
+        - "助詞,格助詞,連語"
+        - "助詞,係助詞"
+        - "助詞,副助詞"
+        - "助詞,並立助詞"
+        - "助詞,接続助詞"
+        - "助詞,終助詞"
+        - "助詞,副助詞／並立助詞／終助詞"
+        - "助詞,連体化"
+        - "助詞,副詞化"
+        - "助詞,特殊"
+        - "助動詞"
+        - "記号,一般"
+        - "記号,読点"
+        - "記号,句点"
+        - "記号,空白"
+        - "記号,括弧開"
+        - "記号,括弧閉"
+```
+
+| Configuration | Tokens of 彼はｶﾒﾗを買った。 |
+| --- | --- |
+| Without the filters | 彼 は ｶﾒﾗ を 買っ た 。 |
+| With the filters | 彼 カメラ 買う |
+
+A tag has to name the part of speech with all of its subcategories: `助詞` alone drops no word of IPADIC.
+
+The filters run in the order of the file. The [list of the filters](https://lindera.github.io/lindera/lindera-analysis/filters.html) is in the documentation of Lindera.
+
+[`resources/`](https://github.com/lindera/lindera-duckdb/tree/main/resources) in the repository has a longer example for each of several dictionaries. These files name dictionaries that are [embedded in the extension](embedded_dictionaries.md): with a downloaded one, change the line `dictionary:` to its directory.
+
+### Add words of your own
+
+`user_dictionary` names a CSV file with words that the dictionary does not have, one word to a line, with its part of speech and its reading:
+
+```csv
+東京スカイツリー,カスタム名詞,トウキョウスカイツリー
+```
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "/path/to/lindera-ipadic"
+  user_dictionary: "/path/to/user.csv"
+```
+
+| Configuration | Tokens of 東京スカイツリーへ行く |
+| --- | --- |
+| Without `user_dictionary` | 東京 スカイ ツリー へ 行く |
+| With `user_dictionary` | 東京スカイツリー へ 行く |
+
+The value is the path itself, as a string. See [User Dictionary](https://lindera.github.io/lindera/concepts/user_dictionary.html) in the documentation of Lindera for the format of the file.
+
+## Name the configuration file
+
+Tell the extension where the file is with the setting `lindera_config_file`, after `LOAD`:
+
+```sql
+SET lindera_config_file = '/path/to/lindera.yml';
+```
+
+Or name it in the environment variable `LINDERA_CONFIG_FILE` before DuckDB starts, as for [lindera-sqlite](https://github.com/lindera/lindera-sqlite):
+
+```sh
+export LINDERA_CONFIG_FILE=/path/to/lindera.yml
+```
+
+A query looks in this order:
+
+1. The setting `lindera_config_file`, when it is not empty
+2. The environment variable `LINDERA_CONFIG_FILE`, when it is not empty
+3. Otherwise, the query fails
+
+`SELECT current_setting('lindera_config_file');` shows the setting, and `RESET lindera_config_file;` empties it. A relative path is resolved against the working directory of the DuckDB process here too.
+
+`SET` changes the setting for every connection to the database. To use different configurations at the same time, set it for one connection with `SET SESSION`, and undo that with `RESET SESSION`.
+
+## When a change takes effect
+
+The extension builds a tokenizer from a configuration file once, and shares it between the queries and the connections of the process:
+
+- After an edit of the configuration file, the next query builds a new tokenizer
+- A change of the files of a dictionary, of a user dictionary, or of a model is not noticed. Restart DuckDB after replacing one, or save the configuration file again
+
+An index for a [full-text search](full_text_search.md) holds the tokens of the configuration that it was made with. Make the column and the index again after changing the configuration.
