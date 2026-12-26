@@ -30,7 +30,7 @@ DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_te
 
 | | 対応するもの |
 | --- | --- |
-| DuckDB | v2.0.1 だけ。この種類の拡張は、ビルドの対象にした版でしか読み込めません |
+| DuckDB | v2.0.1 だけ。この種類の拡張は、ビルドの対象にしたバージョンでしか読み込めません |
 | プラットフォーム | Linux、macOS、Windows（それぞれ x86_64 と ARM64）と、[DuckDB-Wasm](guide/wasm.md) |
 | 辞書 | 日本語は IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict。韓国語は ko-dic。中国語は CC-CEDICT と Jieba |
 

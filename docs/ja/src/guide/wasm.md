@@ -1,6 +1,6 @@
 # DuckDB-Wasm
 
-拡張は、ブラウザの [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) でも動きます。DuckDB v2.0.1 の DuckDB-Wasm が必要で、npm では `@duckdb/duckdb-wasm@1.33.1-dev136.0` です。npm が既定で入れる版は古い DuckDB のもので、この拡張を読み込めません。
+拡張は、ブラウザの [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) でも動きます。DuckDB v2.0.1 の DuckDB-Wasm が必要で、npm では `@duckdb/duckdb-wasm@1.33.1-dev136.0` です。npm が既定で入れるバージョンは古い DuckDB のもので、この拡張を読み込めません。
 
 拡張の `lindera.duckdb_extension.wasm` は、[リリース](https://github.com/lindera/lindera-duckdb/releases)の `lindera-duckdb-wasm_eh-v7.4.3.zip` に入っています。
 

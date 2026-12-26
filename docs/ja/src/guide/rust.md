@@ -58,7 +58,7 @@ cargo run --manifest-path examples/rust/Cargo.toml -- 東京の空港
 
 ## 注意点
 
-- アプリケーションの `duckdb` は、lindera-duckdb のビルドの対象と同じ DuckDB v2.0.1 用の `=1.20001.0` にします。Cargo は 1 つのビルドに libduckdb-sys を 1 つしかリンクできず、ほかの版では依存関係を解決できません。[`duckdb-neo`](https://crates.io/crates/duckdb-neo) の `=0.20001.0` も使えます
+- アプリケーションの `duckdb` は、lindera-duckdb のビルドの対象と同じ DuckDB v2.0.1 用の `=1.20001.0` にします。Cargo は 1 つのビルドに libduckdb-sys を 1 つしかリンクできず、ほかのバージョンでは依存関係を解決できません。[`duckdb-neo`](https://crates.io/crates/duckdb-neo) の `=0.20001.0` も使えます
 - `duckdb` の feature `bundled` は、DuckDB をコンパイルしてバイナリに入れます。これには数分かかります。付けなければ、ビルドが DuckDB の共有ライブラリをダウンロードします。`cargo run` と `cargo test` はそれを見つけますが、バイナリを単独で動かすには、Linux なら `LD_LIBRARY_PATH` のディレクトリなど、システムのローダーが探す場所に置く必要があります
 - 最初の呼び出しより前に開いていたデータベースでは、関数を使えません
 - トークナイザーを登録していても、`SET lindera_config_file` を実行すると、そのファイルの設定が使われます。環境変数 `LINDERA_CONFIG_FILE` は、トークナイザーを登録しているときは読まれません

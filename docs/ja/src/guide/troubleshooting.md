@@ -19,7 +19,7 @@ Start the shell with the -unsigned parameter to allow this (e.g. duckdb -unsigne
 Invalid Input Error: Failed to load './lindera.duckdb_extension', The file was built specifically for DuckDB version 'v2.0.1' and can only be loaded with that version of DuckDB. (this version of DuckDB is 'v1.5.6')
 ```
 
-DuckDB v2.0.1 を使ってください。クライアントライブラリでは、CLI の版ではなく、ライブラリに入っている DuckDB の版で決まります。版は `SELECT version();` で分かります。
+DuckDB v2.0.1 を使ってください。クライアントライブラリでは、CLI のバージョンではなく、ライブラリに入っている DuckDB のバージョンで決まります。バージョンは `SELECT version();` で分かります。
 
 ### The file was built for the platform
 
@@ -112,9 +112,9 @@ Invalid Input Error: lindera: cannot tokenize: LinderaError(kind=Dictionary, sou
 | その単語がある文書が検索で見つからない | 文書の中では、単語が長いトークンの一部になっているか、別の活用形になっています。文書と検索語のトークンを `lindera_tokenize` で見比べ、[複合語の分割](configuration.md#複合語の分割)を参照してください |
 | 設定を変えたら何も見つからなくなった | 索引に、前の設定で分かち書きしたトークンが入っています。列と索引を作り直してください |
 | ユーザー辞書の単語が使われない | `user_dictionary` には、パスを文字列で書きます。`path` と `kind` を持つ形で書くと、エラーも出ずに無視されます |
-| 新しい版の辞書が使われない | プロセスが前の辞書を保持しています。[DuckDB を再起動](configuration.md#変更が反映される時点)してください |
+| 新しいバージョンの辞書が使われない | プロセスが前の辞書を保持しています。[DuckDB を再起動](configuration.md#変更が反映される時点)してください |
 | `RESET lindera_config_file` で設定が空にならない | `SET SESSION` で設定した値です。`RESET SESSION lindera_config_file` を使ってください |
 
 ## 問題の報告
 
-[Issue](https://github.com/lindera/lindera-duckdb/issues) に、DuckDB の版、プラットフォーム、設定ファイル、クエリ、メッセージの全文を書いてください。
+[Issue](https://github.com/lindera/lindera-duckdb/issues) に、DuckDB のバージョン、プラットフォーム、設定ファイル、クエリ、メッセージの全文を書いてください。

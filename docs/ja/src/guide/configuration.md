@@ -4,7 +4,7 @@
 
 ## 辞書のダウンロード
 
-拡張と同じ版の [Lindera のリリース](https://github.com/lindera/lindera/releases)から辞書をダウンロードして展開します。IPADIC の例を示します。
+拡張と同じバージョンの [Lindera のリリース](https://github.com/lindera/lindera/releases)から辞書をダウンロードして展開します。IPADIC の例を示します。
 
 ```sh
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
