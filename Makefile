@@ -43,8 +43,8 @@ TARGET_INFO+=--package lindera-duckdb
 CRATE_LIBNAME=$(subst $(EXTENSION_NAME),lindera_duckdb,$(RUST_LIBNAME))
 
 # The features that debug, release and build build the extension with, on top of the default ones:
-# none by default, as in a release, whose extension embeds no dictionary. "Embed a dictionary" in
-# README.md lists them.
+# none by default, as in a release, whose extension embeds no dictionary.
+# docs/src/guide/embedded_dictionaries.md lists them.
 FEATURES ?=
 TARGET_INFO+=--features=$(FEATURES)
 

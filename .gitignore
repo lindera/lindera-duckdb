@@ -39,3 +39,7 @@ venv
 
 # Packages of the example of DuckDB-Wasm
 node_modules
+
+# The books that mdbook builds from docs
+/docs/book/
+/docs/ja/book/
