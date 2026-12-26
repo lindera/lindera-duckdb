@@ -6,7 +6,7 @@
 | `make e2e` | DuckDB での拡張の動作。debug でビルドして読み込み、すべての SQL テストを実行する。続けて `examples/rust` のテストを実行し、そのときに DuckDB の共有ライブラリをダウンロードする |
 | `make e2e-release` | 同じことを release のビルドで行う。CI は、すべてのプラットフォームでこれを実行する |
 | `make test-features` | IPADIC、UniDic、JUMAN と、IPADIC 用のモデルを組み込む feature を付けた単体テストと SQL テスト |
-| `make test-wasm` | Chrome での、DuckDB-Wasm 用の拡張とその例の動作。[DuckDB-Wasm 用のビルド](build.md#duckdb-wasm-用のビルド)に必要な道具と Chrome を使う |
+| `make test-wasm` | Chrome での、DuckDB-Wasm 用の拡張とその例の動作。[DuckDB-Wasm 用のビルド](build.md#duckdb-wasm-用のビルド)に必要なツールと Chrome を使う |
 
 ## SQL テスト
 

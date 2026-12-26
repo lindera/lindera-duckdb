@@ -4,7 +4,7 @@
 
 ## 拡張のビルド
 
-必要な道具は[ビルド](../development/build.md)にあります。組み込む辞書を `FEATURES` で指定します。
+必要なツールは[ビルド](../development/build.md)にあります。組み込む辞書を `FEATURES` で指定します。
 
 ```sh
 git clone --recurse-submodules https://github.com/lindera/lindera-duckdb.git

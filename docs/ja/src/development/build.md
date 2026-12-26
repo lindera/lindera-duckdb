@@ -2,9 +2,9 @@
 
 このガイドは、拡張を変更する人と、自分でビルドする人のためのものです。拡張は [duckdb-neo](https://crates.io/crates/duckdb-neo) を使って Rust で書かれ、[extension-template-rs](https://github.com/duckdb/extension-template-rs) の仕組みでビルドします。
 
-## 必要な道具
+## 必要なツール
 
-| 道具 | 用途 |
+| ツール | 用途 |
 | --- | --- |
 | Rust の stable のツールチェーン | 拡張のビルド |
 | `venv` の使える Python 3 | ビルドのスクリプトと、SQL テストの実行 |
