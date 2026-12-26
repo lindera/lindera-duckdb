@@ -26,7 +26,7 @@ FROM (VALUES
   (4, '大阪で全文検索の実験をした。')
 ) AS v(id, body);
 
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, overwrite = 1);
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, overwrite = 1);
 
 SELECT id, body, score
 FROM (

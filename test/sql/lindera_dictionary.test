@@ -80,7 +80,7 @@ FROM (VALUES
 ) AS v(id, body);
 
 statement ok
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0);
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
 
 # Documents with any of the terms, best first
 query I
@@ -101,3 +101,21 @@ query I
 SELECT id FROM (SELECT id, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('全文検索')], ' ')) AS score FROM docs) WHERE score IS NOT NULL ORDER BY score DESC, id;
 ----
 4
+
+# Words that differ only in the voicing marks of their kana are different words
+statement ok
+CREATE TABLE marks AS
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+FROM (VALUES
+  (1, 'バスに乗る'),
+  (2, 'ハスの花'),
+  (3, 'パスを通す')
+) AS v(id, body);
+
+statement ok
+PRAGMA create_fts_index('marks', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+
+query I
+SELECT id FROM (SELECT id, fts_main_marks.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('バス')], ' ')) AS score FROM marks) WHERE score IS NOT NULL ORDER BY id;
+----
+1
