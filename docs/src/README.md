@@ -34,7 +34,7 @@ The function also gives the part of speech and the other details of each token, 
 | Platforms | Linux, macOS, and Windows, each on x86_64 and on ARM64, and [DuckDB-Wasm](guide/wasm.md) |
 | Dictionaries | IPADIC, IPADIC NEologd, UniDic, JUMAN, and SudachiDict for Japanese, ko-dic for Korean, CC-CEDICT and Jieba for Chinese |
 
-The extension of a release embeds no dictionary: you download the one you need, once.
+The extension is distributed without a dictionary: you download the one you need, once.
 
 ## Where to go
 

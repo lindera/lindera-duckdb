@@ -1,17 +1,15 @@
 # Quick Start
 
-This page goes from an empty directory to a full-text search of Japanese text, in the DuckDB CLI v2.0.1. The commands are for Linux on x86_64. For another platform, take its archive from the table in [Installation](installation.md#download-the-extension).
+This page goes from an empty directory to a full-text search of Japanese text, in the DuckDB CLI v2.0.1. The commands are for Linux and macOS. In PowerShell on Windows, download the dictionary with the commands of [Configuration](configuration.md#get-a-dictionary).
 
-## 1. Download the extension and a dictionary
+## 1. Download a dictionary
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
-unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
 unzip lindera-ipadic-7.4.3.zip
 ```
 
-The directory now has the extension, `lindera.duckdb_extension`, and the dictionary, `lindera-ipadic`.
+The dictionary is now in the directory `lindera-ipadic`.
 
 ## 2. Write a configuration file
 
@@ -23,20 +21,25 @@ segmenter:
   dictionary: "lindera-ipadic"
 ```
 
-## 3. Tokenize a text
+## 3. Install the extension
 
-Start DuckDB in the same directory, with unsigned extensions allowed:
+Start DuckDB in the same directory:
 
 ```sh
-duckdb -unsigned
+duckdb
 ```
 
-Load the extension, and point it at the configuration file:
+Install the extension, load it, and point it at the configuration file:
 
 ```sql
-LOAD './lindera.duckdb_extension';
+INSTALL lindera FROM community;
+LOAD lindera;
 SET lindera_config_file = 'lindera.yml';
 ```
+
+`INSTALL` is needed only once. The extension can also be [installed from a downloaded file](installation.md#install-from-a-downloaded-file).
+
+## 4. Tokenize a text
 
 ```sql
 SELECT t.surface, t.details[1] AS pos
@@ -54,7 +57,7 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 └─────────┴─────────┘
 ```
 
-## 4. Search
+## 5. Search
 
 Make a table with the tokens of each text, joined by spaces, and index them with `fts`:
 

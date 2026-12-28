@@ -2,11 +2,18 @@
 
 The extension also runs in a browser, in [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm). It needs a DuckDB-Wasm of DuckDB v2.0.1, which is `@duckdb/duckdb-wasm@1.33.1-dev136.0` on npm. The version that npm installs by default is of an older DuckDB, and does not load the extension.
 
-The archive `lindera-duckdb-wasm_eh-v7.4.3.zip` of a [release](https://github.com/lindera/lindera-duckdb/releases) has the extension, `lindera.duckdb_extension.wasm`.
-
 ## Load the extension
 
-Serve the extension from your site, and load it by its URL into a database that accepts unsigned extensions:
+Install the extension from the [DuckDB Community Extensions](https://duckdb.org/community_extensions/):
+
+```js
+await db.open({});
+const connection = await db.connect();
+await connection.query('INSTALL lindera FROM community');
+await connection.query('LOAD lindera');
+```
+
+Or serve the extension from your own site. The archive `lindera-duckdb-wasm_eh-v7.4.3.zip` of a [release](https://github.com/lindera/lindera-duckdb/releases) has the file, `lindera.duckdb_extension.wasm`. It has no signature, so load it by its URL into a database that accepts unsigned extensions:
 
 ```js
 await db.open({ allowUnsignedExtensions: true });

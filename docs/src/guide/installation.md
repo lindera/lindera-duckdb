@@ -1,6 +1,9 @@
 # Installation
 
-The extension is one file, `lindera.duckdb_extension`. Download it from a release, and load it into DuckDB v2.0.1.
+There are two ways to install the extension. Both need DuckDB v2.0.1.
+
+- [From Community Extensions](#install-from-community-extensions): two lines of SQL, and the usual way
+- [From a downloaded file](#install-from-a-downloaded-file): for a computer without access to the internet, or to stay on one version of the extension
 
 ## Check the version of DuckDB
 
@@ -10,7 +13,38 @@ duckdb --version
 
 It has to print `v2.0.1`. The extension loads into no other version, newer ones included.
 
-## Download the extension
+## Install from Community Extensions
+
+The extension is in the [DuckDB Community Extensions](https://duckdb.org/community_extensions/). Run in DuckDB:
+
+```sql
+INSTALL lindera FROM community;
+LOAD lindera;
+```
+
+`INSTALL` downloads the file for your platform into the directory of DuckDB for extensions, and is needed only once. `LOAD` is needed in every session.
+
+A client library runs the same SQL. In Python:
+
+```python
+import duckdb
+
+connection = duckdb.connect()
+connection.execute("INSTALL lindera FROM community")
+connection.execute("LOAD lindera")
+```
+
+If the extension was installed from a file before, `INSTALL` does nothing, and does not say so. Replace that extension with:
+
+```sql
+FORCE INSTALL lindera FROM community;
+```
+
+## Install from a downloaded file
+
+The extension is one file, `lindera.duckdb_extension`. Download it from a release, and load it into DuckDB.
+
+### Download the extension
 
 Each [release](https://github.com/lindera/lindera-duckdb/releases) has one archive for each platform:
 
@@ -40,7 +74,7 @@ tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
 
 Do not rename `lindera.duckdb_extension`: DuckDB takes the name of the extension from the name of the file.
 
-## Load the extension
+### Load the extension
 
 The file has no signature of DuckDB, so DuckDB loads it only when unsigned extensions are allowed. That has to be set when DuckDB starts:
 
@@ -69,7 +103,7 @@ Every session has to load the extension. To load it by its name from any directo
 INSTALL './lindera.duckdb_extension';
 ```
 
-`INSTALL` copies the file into the directory of DuckDB for extensions. After that, `LOAD lindera;` is enough, still with unsigned extensions allowed.
+`INSTALL` copies the file into the directory of DuckDB for extensions. After that, `LOAD lindera;` is enough, still with unsigned extensions allowed. If the extension was installed from Community Extensions before, write `FORCE INSTALL` instead of `INSTALL` to replace it.
 
 ## Check the installation
 
@@ -89,6 +123,41 @@ WHERE extension_name = 'lindera';
 ```
 
 The function needs a dictionary before its first query: go on with [Quick Start](quickstart.md) or [Configuration](configuration.md).
+
+## Update
+
+An extension from Community Extensions is updated with:
+
+```sql
+UPDATE EXTENSIONS (lindera);
+```
+
+For an extension from a file, download the file of the new release, and replace the installed one with it. Unsigned extensions have to be allowed for this too:
+
+```sql
+FORCE INSTALL './lindera.duckdb_extension';
+```
+
+In both cases, restart DuckDB and run `LOAD lindera;` to use the new version. Then [get the dictionary](configuration.md#get-a-dictionary) of the same version as the extension.
+
+## Uninstall
+
+DuckDB has no command to uninstall an extension: delete the installed files. This query shows where they are:
+
+```sql
+SELECT install_path
+FROM duckdb_extensions()
+WHERE extension_name = 'lindera';
+```
+
+Quit DuckDB, and delete that file and `lindera.duckdb_extension.info` in the same directory. On Linux on x86_64:
+
+```sh
+rm ~/.duckdb/extensions/v2.0.1/linux_amd64/lindera.duckdb_extension
+rm ~/.duckdb/extensions/v2.0.1/linux_amd64/lindera.duckdb_extension.info
+```
+
+The dictionary and the configuration file are not in that directory. If you do not need them, delete them where you put them.
 
 ## Other ways
 

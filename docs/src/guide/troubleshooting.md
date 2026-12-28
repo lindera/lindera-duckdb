@@ -11,7 +11,19 @@ IO Error: Extension "./lindera.duckdb_extension" could not be loaded because its
 Start the shell with the -unsigned parameter to allow this (e.g. duckdb -unsigned).
 ```
 
-DuckDB loads the extension only when unsigned extensions are allowed. Start the CLI with `duckdb -unsigned`, or set `allow_unsigned_extensions` in the configuration of the connection. It cannot be changed while the database is open. See [Load the extension](installation.md#load-the-extension).
+An extension from a downloaded file, or that you built yourself, has no signature, and DuckDB loads it only when unsigned extensions are allowed. Start the CLI with `duckdb -unsigned`, or set `allow_unsigned_extensions` in the configuration of the connection. It cannot be changed while the database is open. See [Load the extension](installation.md#load-the-extension).
+
+The extension from [Community Extensions](installation.md#install-from-community-extensions) is signed. If `LOAD lindera;` gives this message, an extension that was installed from a file before is still there: replace it with `FORCE INSTALL lindera FROM community;`.
+
+### Failed to download extension
+
+```text
+HTTP Error: Failed to download extension "lindera" at URL "http://community-extensions.duckdb.org/v1.5.6/linux_amd64/lindera.duckdb_extension.gz" (HTTP 404)
+```
+
+Community Extensions has no extension for that version of DuckDB, or for that platform. The URL names both, `v1.5.6` and `linux_amd64` here. The extension is there for DuckDB v2.0.1, on `linux_amd64`, `linux_arm64`, `osx_amd64`, `osx_arm64`, `windows_amd64`, `windows_arm64`, and `wasm_eh`. The DuckDB of Alpine Linux, `linux_amd64_musl` or `linux_arm64_musl`, is not among them.
+
+If the host of the URL is `extensions.duckdb.org`, `FROM community` is missing: write `INSTALL lindera FROM community;`.
 
 ### The file was built specifically for DuckDB version 'v2.0.1'
 

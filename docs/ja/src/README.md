@@ -34,7 +34,7 @@ DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_te
 | プラットフォーム | Linux、macOS、Windows（それぞれ x86_64 と ARM64）と、[DuckDB-Wasm](guide/wasm.md) |
 | 辞書 | 日本語は IPADIC、IPADIC NEologd、UniDic、JUMAN、SudachiDict。韓国語は ko-dic。中国語は CC-CEDICT と Jieba |
 
-リリースの拡張には辞書が入っていません。必要な辞書を最初に 1 回ダウンロードします。
+配布している拡張には辞書が入っていません。必要な辞書を最初に 1 回ダウンロードします。
 
 ## 読むページ
 
