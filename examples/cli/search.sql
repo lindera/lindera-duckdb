@@ -22,8 +22,9 @@ FROM (VALUES
   (4, '大阪で全文検索の実験をした。')
 ) AS v(id, body);
 
--- Without strip_accents = 0, fts takes the voicing marks of kana away, and a search for バス finds ハス
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+-- Without strip_accents = 0, fts takes the voicing marks of kana away, and a search for バス finds ハス.
+-- The default of ignore drops ASCII digits along with the punctuation, and a search for 35 finds nothing
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
 
 -- The documents that have any of the words of the query, which is tokenized the same way
 SELECT id, body, score

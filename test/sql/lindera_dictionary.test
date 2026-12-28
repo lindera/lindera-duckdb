@@ -80,7 +80,7 @@ FROM (VALUES
 ) AS v(id, body);
 
 statement ok
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
 
 # Documents with any of the terms, best first
 query I
@@ -113,9 +113,40 @@ FROM (VALUES
 ) AS v(id, body);
 
 statement ok
-PRAGMA create_fts_index('marks', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+PRAGMA create_fts_index('marks', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
 
 query I
 SELECT id FROM (SELECT id, fts_main_marks.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('バス')], ' ')) AS score FROM marks) WHERE score IS NOT NULL ORDER BY id;
+----
+1
+
+# ASCII digits are indexed, and ASCII punctuation is not: ignore = '[\s[:punct:]]+' drops whitespace
+# and ASCII punctuation only. The default pattern drops the digits too: 35 would find nothing, and
+# 35本 would find 本を三冊読んだ too. '\s+' keeps the punctuation: the , of 1,200 would match a query
+# with a comma
+statement ok
+CREATE TABLE numbers AS
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+FROM (VALUES
+  (1, '鉛筆を35本買った。'),
+  (2, '本を三冊読んだ。'),
+  (3, '価格は1,200円です。')
+) AS v(id, body);
+
+statement ok
+PRAGMA create_fts_index('numbers', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
+
+query I
+SELECT id FROM (SELECT id, fts_main_numbers.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('35')], ' ')) AS score FROM numbers) WHERE score IS NOT NULL ORDER BY id;
+----
+1
+
+query I
+SELECT id FROM (SELECT id, fts_main_numbers.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('35本')], ' '), conjunctive := 1) AS score FROM numbers) WHERE score IS NOT NULL ORDER BY id;
+----
+1
+
+query I
+SELECT id FROM (SELECT id, fts_main_numbers.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('鉛筆,東京')], ' ')) AS score FROM numbers) WHERE score IS NOT NULL ORDER BY id;
 ----
 1
