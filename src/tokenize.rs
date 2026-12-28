@@ -222,6 +222,38 @@ mod tests {
     }
 
     #[test]
+    fn it_converts_the_numbers_with_the_ipadic_config() {
+        // A number becomes Arabic numerals, apart from its counter, so that 35本 and 三十五本 have
+        // the same tokens. A word that is not a number in IPADIC, such as 一つ and 十二月, stays.
+        // The last five are the limits: 二三日 reads as 23, 万 alone as 10000, and 十分 alone as
+        // a number of minutes, while the month 三月 stays a word of its own, apart from 3月.
+        let cases: [(&str, &[&str]); 14] = [
+            ("三本", &["3", "本"]),
+            ("3本", &["3", "本"]),
+            ("三十五本", &["35", "本"]),
+            ("35本", &["35", "本"]),
+            ("二千二十六年", &["2026", "年"]),
+            ("一万円", &["10000", "円"]),
+            ("百二十三", &["123"]),
+            ("一つ", &["一つ"]),
+            ("十二月", &["十二月"]),
+            ("二三日", &["23", "日"]),
+            ("万円", &["10000", "円"]),
+            ("十分", &["10", "分"]),
+            ("三月", &["三月"]),
+            ("3月", &["3", "月"]),
+        ];
+        let mismatches: Vec<_> = cases
+            .into_iter()
+            .filter_map(|(text, expected)| {
+                let actual = surfaces("resources/lindera.yml", text);
+                (actual != expected).then(|| format!("{text}: {actual:?}, not {expected:?}"))
+            })
+            .collect();
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
+    }
+
+    #[test]
     fn a_token_has_no_dependency_without_the_filter() {
         let tokens = tokens("test/config/ipadic.yml", "彼は赤い花を見た。");
         assert_eq!(tokens.len(), 8);

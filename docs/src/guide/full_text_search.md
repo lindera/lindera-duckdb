@@ -28,8 +28,10 @@ FROM (VALUES
 
 Turn off the stemming, the English stopwords, the conversion to lowercase, and the removal of accents, which are not for the words that Lindera finds. The removal of accents takes the voicing marks of kana away too: with it, a search for バス also finds ハス and パス.
 
+`ignore` is the pattern of the characters that `fts` drops, and that separate its words. Its default drops ASCII digits along with ASCII punctuation: a token 35 is not indexed, and a search for 35 finds nothing. `'[\s[:punct:]]+'` drops whitespace and ASCII punctuation only, so that the digits stay. A token of punctuation, such as the `,` of 1,200, is then not a word either, and does not match a query that has it.
+
 ```sql
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
 ```
 
 ## Search for any of the words
@@ -84,7 +86,6 @@ ORDER BY score DESC;
 
 - **Index and search with the same configuration file.** A query that is tokenized differently from the index does not match
 - **The index does not follow the table.** After changing the rows, update the column of the tokens, and run `create_fts_index` again with `overwrite = 1`
-- **Digits and punctuation in ASCII are dropped.** The default pattern `ignore` of `create_fts_index` removes them from the indexed words. Pass `ignore` to keep them
 - **A document is found by the tokens it has.** 空港 does not find the document 1, whose token is 関西国際空港. To find the parts of compound words, or a verb in any of its forms, change the [configuration](configuration.md#split-compound-words)
 
 [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) in the repository has the first search as a SQL file.

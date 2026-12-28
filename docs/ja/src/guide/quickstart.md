@@ -71,7 +71,7 @@ FROM (VALUES
   (4, '大阪で全文検索の実験をした。')
 ) AS v(id, body);
 
-PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
 ```
 
 検索語も同じ方法で分かち書きします。

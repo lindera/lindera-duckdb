@@ -109,6 +109,51 @@ The filters run in the order of the file. The [list of the filters](https://lind
 
 [`resources/`](https://github.com/lindera/lindera-duckdb/tree/main/resources) in the repository has a longer example for each of several dictionaries. These files name dictionaries that are [embedded in the extension](embedded_dictionaries.md): with a downloaded one, change the line `dictionary:` to its directory.
 
+### Convert numbers
+
+`japanese_number` writes the numbers in kanji in Arabic numerals, so that a search for 35本 finds 三十五本, and the other way around. It converts a token only when all of it is a number, and IPADIC splits 三十五 into 三, 十, and 五. So join the characters of a number first, with `japanese_compound_word`:
+
+```yaml
+segmenter:
+  mode: "normal"
+  dictionary: "/path/to/lindera-ipadic"
+
+token_filters:
+  - kind: "japanese_compound_word"
+    args:
+      tags:
+        - "名詞,数"
+      new_tag: "名詞,数"
+  - kind: "japanese_number"
+    args:
+      tags:
+        - "名詞,数"
+```
+
+Leave `名詞,接尾,助数詞`, the part of speech of the counters such as 本 and 年, out of the tags of `japanese_compound_word`: joined with its counter, 三十五本 is not all a number, and stays as it is. `resources/lindera.yml` converts the numbers this way.
+
+| Text | Tokens |
+| --- | --- |
+| 三十五本 | 35 本 |
+| 35本 | 35 本 |
+| 二千二十六年 | 2026 年 |
+| 一万円 | 10000 円 |
+| 百二十三 | 123 |
+
+The conversion changes the meaning of some words:
+
+| Text | Tokens |
+| --- | --- |
+| 二三日 (two or three days) | 23 日 |
+| 万円, without a number | 10000 円 |
+| 十分 alone | 10 分 |
+
+十分 in a sentence, such as 十分な説明, stays 十分, so a query of 十分 alone does not find it.
+
+IPADIC has some words with a number in kanji that are not tagged as numbers, such as the months 三月 and 十二月, and 一つ. They stay as they are, while 3月, 12月, and 1つ become 3 月, 12 月, and 1 つ. So a search for 3月 does not find 三月, and the other way around.
+
+`fts` keeps the digits in its index only with a pattern `ignore` that does not drop them, as [Full-Text Search](full_text_search.md#build-the-index) builds it.
+
 ### Add words of your own
 
 `user_dictionary` names a CSV file with words that the dictionary does not have, one word to a line, with its part of speech and its reading:
