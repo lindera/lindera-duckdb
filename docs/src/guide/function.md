@@ -54,7 +54,9 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 └─────────┴────────────┴──────────┴─────────┘
 ```
 
-The offsets count bytes of UTF-8, in which a kanji or a kana takes three, and not characters.
+The offsets count bytes of UTF-8, in which a kanji or a kana takes three, and not characters. They point to the original place in `text`, even when token filters drop or merge tokens.
+
+When a character filter turns one character into several, an offset can be inside a character: `unicode_normalize` turns ㈱ into (株), and the offsets of the token 株 are inside the three bytes of ㈱.
 
 ## The tokens joined by spaces
 

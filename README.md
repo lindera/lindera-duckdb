@@ -2,7 +2,7 @@
 
 A DuckDB extension that tokenizes text with [Lindera](https://github.com/lindera/lindera), a morphological analyzer for Japanese, Korean, and Chinese.
 
-DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its built-in tokenizers, which split text on whitespace and punctuation. With lindera-duckdb, `fts` indexes the words that Lindera finds.
+DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its two built-in tokenizers, which split text on whitespace and punctuation, or split kanji and kana into single characters. With lindera-duckdb, `fts` indexes the words that Lindera finds.
 
 ## Documentation
 
