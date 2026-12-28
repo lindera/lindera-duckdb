@@ -41,6 +41,7 @@ The tag starts `release.yml`, which does this in order:
 1. Builds and tests the extension for the six platforms and for DuckDB-Wasm
 2. Publishes the release on GitHub, with an archive for each of them
 3. Publishes the crate on crates.io
+4. Opens an issue in this repository, which asks for the pull request to DuckDB Community Extensions
 
 **A version on crates.io cannot be deleted or replaced.** An error that is found after the tag needs a new version.
 
@@ -50,6 +51,8 @@ The extension is in the [DuckDB Community Extensions](https://github.com/duckdb/
 
 - `version`: the new version
 - `ref`: the full SHA of the commit of the tag
+
+The issue that the workflow opened has these two lines with their new values, a link to edit the file on GitHub, and the title and the body of the pull request. It is assigned to the person who pushed the tag. Close it when a version is not to be submitted.
 
 Open it right after the release. Until it is merged, the README and [Quick Start](../guide/quickstart.md) install the extension of the version before with the dictionary of the new one. That works only when `format_version` in the `metadata.json` of the two dictionaries is the same. When it changed, keep the old version of the dictionary in these pages until the pull request is merged.
 
