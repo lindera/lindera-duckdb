@@ -154,6 +154,29 @@ IPADIC has some words with a number in kanji that are not tagged as numbers, suc
 
 `fts` keeps the digits in its index only with a pattern `ignore` that does not drop them, as [Full-Text Search](full_text_search.md#build-the-index) builds it.
 
+### Ignore case and symbols
+
+`resources/lindera.yml` also lowers the case of the letters, and drops the ASCII symbols and the punctuation beside them, so that `lindera` finds Lindera, and a document is not found by its punctuation alone:
+
+| Text | Tokens |
+| --- | --- |
+| Linderaを使う | lindera 使う |
+| 東京，大阪 | 東京 大阪 |
+| 本当！？ | 本当 |
+| 面白い（笑）。 | 面白い 笑 |
+| 3.5本 | 3 5 本 |
+
+IPADIC gives an ASCII symbol the part of speech of words such as 検索, so `japanese_stop_tags` cannot drop the symbols alone. The same goes for the full-width ones that `unicode_normalize` turns into ASCII, such as ， and ？. To do the same in a file of your own, copy the last three filters of [`resources/lindera.yml`](https://github.com/lindera/lindera-duckdb/blob/main/resources/lindera.yml): `lowercase`, `mapping`, which empties the tokens of the symbols, and `length`, which drops the empty tokens.
+
+These filters have limits:
+
+- Names that differ only in their symbols become the same: C++ and C# both become c. To tell them apart, take `+` and `#` out of `mapping`, add the names to a [user dictionary](#add-words-of-your-own), and build the index with `ignore = '\s+'`, which leaves the symbols in the tokens.
+- A user dictionary is matched before these filters, so a name with a symbol needs an entry for each case that the texts have. With Node.js alone in the dictionary, Node.js becomes nodejs, and node.js becomes node js: neither finds the other. With both, both become nodejs. The same goes for C++ and c++.
+- `lowercase` runs after the text is split, and IPADIC has Tシャツ but not tシャツ: Tシャツ becomes tシャツ, and tシャツ becomes t シャツ, so neither finds the other.
+- Other symbols, such as € and ♪, stay tokens.
+
+Up to 7.4.3, `resources/lindera.yml` kept the case, these symbols, and the numbers in kanji that have a counter. If you use a copy of it, make the column of the tokens and the index again after changing to the new one. Once is enough for all of these changes.
+
 ### Add words of your own
 
 `user_dictionary` names a CSV file with words that the dictionary does not have, one word to a line, with its part of speech and its reading:

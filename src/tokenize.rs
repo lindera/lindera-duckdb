@@ -254,6 +254,53 @@ mod tests {
     }
 
     #[test]
+    fn it_lowers_the_case_and_drops_the_symbols_with_the_ipadic_config() {
+        let cases: [(&str, &[&str]); 13] = [
+            ("Linderaを使う", &["lindera", "使う"]),
+            ("ＬＩＮＤＥＲＡを使う", &["lindera", "使う"]),
+            // The NFKC normalization makes ASCII symbols of the full-width ， and ？.
+            ("東京,大阪", &["東京", "大阪"]),
+            ("東京，大阪", &["東京", "大阪"]),
+            ("検索？", &["検索"]),
+            // Symbols in a row are one token: !? and ++.
+            ("本当！？", &["本当"]),
+            ("C++を学ぶ", &["c", "学ぶ"]),
+            // A symbol still keeps the numbers beside it apart.
+            ("3.5本", &["3", "5", "本"]),
+            ("1,200円", &["1", "200", "円"]),
+            // An ASCII symbol and the 。 beside it are one token. NFKC makes ...... of ……。
+            ("面白い（笑）。", &["面白い", "笑"]),
+            ("そうか……。", &["そう"]),
+            // A limit: IPADIC has Tシャツ, and not tシャツ, and the filter `lowercase` runs after the
+            // text is split.
+            ("Tシャツ", &["tシャツ"]),
+            ("tシャツ", &["t", "シャツ"]),
+        ];
+        // Every ASCII symbol, and every other symbol that the stop tags drop when it is alone, but
+        // that is one token with an ASCII one beside it, so that `mapping` misses none.
+        let others = "£‐―‖‘’“”′※←↑→↓−■□▲△▼▽◆◇○◎●★☆、。〃〈〉《》「」『』【】〒〓〔〕〜";
+        let symbols = ('!'..='~')
+            .filter(char::is_ascii_punctuation)
+            .map(|symbol| format!("東京{symbol}大阪"))
+            .chain(
+                others
+                    .chars()
+                    .flat_map(|other| [format!("東京!{other}大阪"), format!("東京{other}!大阪")]),
+            )
+            .map(|text| (text, ["東京", "大阪"].as_slice()));
+        let mismatches: Vec<_> = cases
+            .into_iter()
+            .map(|(text, expected)| (text.to_owned(), expected))
+            .chain(symbols)
+            .filter_map(|(text, expected)| {
+                let actual = surfaces("resources/lindera.yml", &text);
+                (actual != expected).then(|| format!("{text}: {actual:?}, not {expected:?}"))
+            })
+            .collect();
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
+    }
+
+    #[test]
     fn a_token_has_no_dependency_without_the_filter() {
         let tokens = tokens("test/config/ipadic.yml", "彼は赤い花を見た。");
         assert_eq!(tokens.len(), 8);
