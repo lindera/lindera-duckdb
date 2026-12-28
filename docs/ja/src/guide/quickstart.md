@@ -101,4 +101,4 @@ ORDER BY score DESC;
 
 - [設定](configuration.md)：ほかの辞書と、助詞を除いたり文字を正規化したりするフィルター
 - [全文検索](full_text_search.md)：各手順の意味と注意点
-- リポジトリの [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli)：同じ検索を、自分でビルドした拡張で実行するファイル
+- リポジトリの [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli)：同じような検索を、自分でビルドした拡張で実行するファイル。数を変換し、大文字と小文字を区別しないフィルターを使う

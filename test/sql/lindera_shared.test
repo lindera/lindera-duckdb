@@ -1,0 +1,67 @@
+# name: test/sql/lindera_shared.test
+# description: test the tokens and the search results that lindera-duckdb, lindera-sqlite and lindera-tantivy share
+# group: [lindera]
+
+require lindera
+
+# The configuration of resources/lindera.yml. `make dictionary` writes the one of examples/cli, which
+# has the same filters, for the IPADIC dictionary of the Lindera release, and `make e2e` and
+# `make e2e-release` name it. `make test-features` names resources/lindera.yml itself. Without it,
+# this file is skipped.
+require-env LINDERA_TEST_SHARED_CONFIG_FILE
+
+statement ok
+SET lindera_config_file = '${LINDERA_TEST_SHARED_CONFIG_FILE}';
+
+# The files in resources/shared are the same in the three repositories. quote = '' reads the
+# quotation marks in the texts as they are, and an empty column is an empty string, not NULL
+statement ok
+CREATE TABLE tokens AS
+SELECT text, coalesce(tokens, '') AS expected, array_to_string([t.surface FOR t IN lindera_tokenize(text)], ' ') AS actual
+FROM read_csv('resources/shared/tokens.tsv', delim = '\t', quote = '', escape = '', header = true, all_varchar = true);
+
+query I
+SELECT count(*) > 0 FROM tokens;
+----
+true
+
+# The texts that have other tokens
+query TTT
+SELECT text, expected, actual FROM tokens WHERE actual IS DISTINCT FROM expected;
+----
+
+statement ok
+INSTALL fts;
+
+statement ok
+LOAD fts;
+
+statement ok
+CREATE TABLE docs AS
+SELECT id, text, array_to_string([t.surface FOR t IN lindera_tokenize(text)], ' ') AS tokens
+FROM read_csv('resources/shared/documents.tsv', delim = '\t', quote = '', escape = '', header = true, columns = {'id': 'INTEGER', 'text': 'VARCHAR'});
+
+statement ok
+PRAGMA create_fts_index('docs', 'id', 'tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
+
+# The documents that have all of the words of each query, which is tokenized the same way
+statement ok
+CREATE TABLE queries AS
+SELECT query, coalesce(documents, '') AS expected, array_to_string([t.surface FOR t IN lindera_tokenize(query)], ' ') AS tokens
+FROM read_csv('resources/shared/queries.tsv', delim = '\t', quote = '', escape = '', header = true, all_varchar = true);
+
+statement ok
+CREATE TABLE results AS
+SELECT query, expected, coalesce(string_agg(id, ' ' ORDER BY id) FILTER (fts_main_docs.match_bm25(id, q.tokens, conjunctive := 1) IS NOT NULL), '') AS actual
+FROM queries q, docs
+GROUP BY query, expected;
+
+query I
+SELECT count(*) > 0 AND count(*) = (SELECT count(*) FROM queries) FROM results;
+----
+true
+
+# The queries that find other documents
+query TTT
+SELECT query, expected, actual FROM results WHERE actual IS DISTINCT FROM expected;
+----

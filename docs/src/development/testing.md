@@ -10,13 +10,14 @@
 
 ## The SQL tests
 
-`make e2e` and `make e2e-release` test the file that users load, `lindera.duckdb_extension`, in the DuckDB v2.0.1 of the Python package `duckdb`. They download IPADIC and the model for it from the release of Lindera into `.tmp`, and write a configuration file for each of the two tests that need one:
+`make e2e` and `make e2e-release` test the file that users load, `lindera.duckdb_extension`, in the DuckDB v2.0.1 of the Python package `duckdb`. They download IPADIC and the model for it from the release of Lindera into `.tmp`, and write a configuration file for each of the three tests that need one:
 
 | File | What it checks | Environment variable |
 | --- | --- | --- |
 | `test/sql/lindera.test` | The registration, the setting, and the errors, without a dictionary | None |
 | `test/sql/lindera_dictionary.test` | The tokens, NULL and empty strings, inputs of many rows, and the search with `fts` | `LINDERA_TEST_CONFIG_FILE` |
 | `test/sql/lindera_dependency.test` | The dependencies | `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` |
+| `test/sql/lindera_shared.test` | The tokens and the search results of [the shared files](#the-files-shared-with-lindera-sqlite-and-lindera-tantivy) | `LINDERA_TEST_SHARED_CONFIG_FILE` |
 
 A test whose variable is not set is **skipped**, and the run still succeeds. So `make test_release` alone, which builds nothing and sets no variable, runs only the first file.
 
@@ -25,7 +26,27 @@ After the first `make e2e-release`, run the tests again without a build:
 ```sh
 LINDERA_TEST_CONFIG_FILE=.tmp/lindera-ipadic-7.4.3.yml \
 LINDERA_TEST_DEPENDENCY_CONFIG_FILE=.tmp/lindera-dependency-ipadic-7.4.3.yml \
+LINDERA_TEST_SHARED_CONFIG_FILE=.tmp/lindera-shared-ipadic-7.4.3.yml \
 make test_release
+```
+
+## The files shared with lindera-sqlite and lindera-tantivy
+
+lindera-duckdb, [lindera-sqlite](https://github.com/lindera/lindera-sqlite) and [lindera-tantivy](https://github.com/lindera/lindera-tantivy) have the same configuration for IPADIC, and test it with the same texts, documents and queries. A result that differs between two of them comes from the engines, or is a bug.
+
+| File | Contents |
+| --- | --- |
+| `resources/lindera.yml` | The configuration |
+| `resources/shared/tokens.tsv` | Texts, and the tokens of each |
+| `resources/shared/documents.tsv` | Documents to search |
+| `resources/shared/queries.tsv` | Queries, and the documents that have all of the words of each |
+
+The unit test of `resources/lindera.yml` reads `tokens.tsv`, and `test/sql/lindera_shared.test` reads the three files in `resources/shared`. `make e2e` and `make e2e-release` run it with `examples/cli/lindera.yml`, whose dictionary is a directory, and `make test-features` with `resources/lindera.yml`. Change the filters in both.
+
+Change these files in the three repositories, so that they stay the same, byte for byte. This compares one with that of lindera-sqlite, and prints nothing when they are the same:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/lindera/lindera-sqlite/main/resources/shared/tokens.tsv | cmp - resources/shared/tokens.tsv
 ```
 
 ## Write an SQL test

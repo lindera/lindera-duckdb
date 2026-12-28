@@ -10,13 +10,14 @@
 
 ## SQL テスト
 
-`make e2e` と `make e2e-release` は、利用者が読み込むのと同じ形のファイル `lindera.duckdb_extension` を、Python のパッケージ `duckdb` に入っている DuckDB v2.0.1 でテストします。IPADIC とそのモデルを Lindera のリリースから `.tmp` にダウンロードし、設定ファイルを必要とする 2 つのテストのために 1 つずつ設定ファイルを書きます。
+`make e2e` と `make e2e-release` は、利用者が読み込むのと同じ形のファイル `lindera.duckdb_extension` を、Python のパッケージ `duckdb` に入っている DuckDB v2.0.1 でテストします。IPADIC とそのモデルを Lindera のリリースから `.tmp` にダウンロードし、設定ファイルを必要とする 3 つのテストのために 1 つずつ設定ファイルを書きます。
 
 | ファイル | 確かめること | 環境変数 |
 | --- | --- | --- |
 | `test/sql/lindera.test` | 辞書なしでの、登録、設定、エラー | なし |
 | `test/sql/lindera_dictionary.test` | トークン、NULL と空文字列、行数の多い入力、`fts` での検索 | `LINDERA_TEST_CONFIG_FILE` |
 | `test/sql/lindera_dependency.test` | 係り受け | `LINDERA_TEST_DEPENDENCY_CONFIG_FILE` |
+| `test/sql/lindera_shared.test` | [共通のファイル](#lindera-sqlite-と-lindera-tantivy-との共通のファイル)のトークンと検索の結果 | `LINDERA_TEST_SHARED_CONFIG_FILE` |
 
 環境変数が設定されていないテストは**スキップ**され、全体は成功として終わります。`make test_release` は、ビルドも環境変数の設定も行わないので、単独で実行すると最初のファイルしか動きません。
 
@@ -25,7 +26,27 @@
 ```sh
 LINDERA_TEST_CONFIG_FILE=.tmp/lindera-ipadic-7.4.3.yml \
 LINDERA_TEST_DEPENDENCY_CONFIG_FILE=.tmp/lindera-dependency-ipadic-7.4.3.yml \
+LINDERA_TEST_SHARED_CONFIG_FILE=.tmp/lindera-shared-ipadic-7.4.3.yml \
 make test_release
+```
+
+## lindera-sqlite と lindera-tantivy との共通のファイル
+
+lindera-duckdb、[lindera-sqlite](https://github.com/lindera/lindera-sqlite)、[lindera-tantivy](https://github.com/lindera/lindera-tantivy) は、IPADIC 用の同じ設定を持ち、同じ文、文書、クエリでテストします。結果が違えば、エンジンの違いか不具合です。
+
+| ファイル | 内容 |
+| --- | --- |
+| `resources/lindera.yml` | 設定 |
+| `resources/shared/tokens.tsv` | 文と、そのトークン |
+| `resources/shared/documents.tsv` | 検索する文書 |
+| `resources/shared/queries.tsv` | クエリと、そのすべての語を含む文書 |
+
+`resources/lindera.yml` の単体テストは `tokens.tsv` を読み、`test/sql/lindera_shared.test` は `resources/shared` の 3 つのファイルを読みます。このテストが使う設定は、`make e2e` と `make e2e-release` では辞書をディレクトリで指定する `examples/cli/lindera.yml`、`make test-features` では `resources/lindera.yml` です。フィルターを変えるときは、両方を変えます。
+
+これらのファイルは、1 バイトも違わないように、3 つのリポジトリで一緒に変えます。次のコマンドは lindera-sqlite のファイルと比べ、同じなら何も表示しません。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/lindera/lindera-sqlite/main/resources/shared/tokens.tsv | cmp - resources/shared/tokens.tsv
 ```
 
 ## SQL テストの書き方

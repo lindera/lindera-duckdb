@@ -212,88 +212,27 @@ mod tests {
             .collect()
     }
 
+    /// The tests of lindera-sqlite and lindera-tantivy read the same file, with the same
+    /// configuration. Its column `note` says what each text is there for.
     #[test]
-    fn it_removes_particles_and_brackets_with_the_ipadic_config() {
-        // 「 is 記号,括弧開 and 」 is 記号,括弧閉; は, を and と are particles.
-        assert_eq!(
-            surfaces("resources/lindera.yml", "彼は「本を読んだ」と言った。"),
-            ["彼", "本", "読ん", "言っ"]
-        );
-    }
-
-    #[test]
-    fn it_converts_the_numbers_with_the_ipadic_config() {
-        // A number becomes Arabic numerals, apart from its counter, so that 35本 and 三十五本 have
-        // the same tokens. A word that is not a number in IPADIC, such as 一つ and 十二月, stays.
-        // The last five are the limits: 二三日 reads as 23, 万 alone as 10000, and 十分 alone as
-        // a number of minutes, while the month 三月 stays a word of its own, apart from 3月.
-        let cases: [(&str, &[&str]); 14] = [
-            ("三本", &["3", "本"]),
-            ("3本", &["3", "本"]),
-            ("三十五本", &["35", "本"]),
-            ("35本", &["35", "本"]),
-            ("二千二十六年", &["2026", "年"]),
-            ("一万円", &["10000", "円"]),
-            ("百二十三", &["123"]),
-            ("一つ", &["一つ"]),
-            ("十二月", &["十二月"]),
-            ("二三日", &["23", "日"]),
-            ("万円", &["10000", "円"]),
-            ("十分", &["10", "分"]),
-            ("三月", &["三月"]),
-            ("3月", &["3", "月"]),
-        ];
-        let mismatches: Vec<_> = cases
-            .into_iter()
-            .filter_map(|(text, expected)| {
-                let actual = surfaces("resources/lindera.yml", text);
-                (actual != expected).then(|| format!("{text}: {actual:?}, not {expected:?}"))
+    fn it_gives_the_tokens_of_the_shared_file_with_the_ipadic_config() {
+        let mut lines = include_str!("../resources/shared/tokens.tsv").lines();
+        assert_eq!(lines.next(), Some("text\ttokens\tnote"));
+        let cases: Vec<_> = lines
+            .map(|line| {
+                let columns: Vec<_> = line.split('\t').collect();
+                let [text, expected, _] = columns[..] else {
+                    panic!("not three columns: {line:?}");
+                };
+                (text, expected)
             })
             .collect();
-        assert!(mismatches.is_empty(), "{mismatches:#?}");
-    }
+        assert!(!cases.is_empty());
 
-    #[test]
-    fn it_lowers_the_case_and_drops_the_symbols_with_the_ipadic_config() {
-        let cases: [(&str, &[&str]); 13] = [
-            ("Linderaを使う", &["lindera", "使う"]),
-            ("ＬＩＮＤＥＲＡを使う", &["lindera", "使う"]),
-            // The NFKC normalization makes ASCII symbols of the full-width ， and ？.
-            ("東京,大阪", &["東京", "大阪"]),
-            ("東京，大阪", &["東京", "大阪"]),
-            ("検索？", &["検索"]),
-            // Symbols in a row are one token: !? and ++.
-            ("本当！？", &["本当"]),
-            ("C++を学ぶ", &["c", "学ぶ"]),
-            // A symbol still keeps the numbers beside it apart.
-            ("3.5本", &["3", "5", "本"]),
-            ("1,200円", &["1", "200", "円"]),
-            // An ASCII symbol and the 。 beside it are one token. NFKC makes ...... of ……。
-            ("面白い（笑）。", &["面白い", "笑"]),
-            ("そうか……。", &["そう"]),
-            // A limit: IPADIC has Tシャツ, and not tシャツ, and the filter `lowercase` runs after the
-            // text is split.
-            ("Tシャツ", &["tシャツ"]),
-            ("tシャツ", &["t", "シャツ"]),
-        ];
-        // Every ASCII symbol, and every other symbol that the stop tags drop when it is alone, but
-        // that is one token with an ASCII one beside it, so that `mapping` misses none.
-        let others = "£‐―‖‘’“”′※←↑→↓−■□▲△▼▽◆◇○◎●★☆、。〃〈〉《》「」『』【】〒〓〔〕〜";
-        let symbols = ('!'..='~')
-            .filter(char::is_ascii_punctuation)
-            .map(|symbol| format!("東京{symbol}大阪"))
-            .chain(
-                others
-                    .chars()
-                    .flat_map(|other| [format!("東京!{other}大阪"), format!("東京{other}!大阪")]),
-            )
-            .map(|text| (text, ["東京", "大阪"].as_slice()));
         let mismatches: Vec<_> = cases
             .into_iter()
-            .map(|(text, expected)| (text.to_owned(), expected))
-            .chain(symbols)
             .filter_map(|(text, expected)| {
-                let actual = surfaces("resources/lindera.yml", &text);
+                let actual = surfaces("resources/lindera.yml", text).join(" ");
                 (actual != expected).then(|| format!("{text}: {actual:?}, not {expected:?}"))
             })
             .collect();

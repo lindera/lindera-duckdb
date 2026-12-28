@@ -88,4 +88,4 @@ ORDER BY score DESC;
 - **The index does not follow the table.** After changing the rows, update the column of the tokens, and run `create_fts_index` again with `overwrite = 1`
 - **A document is found by the tokens it has.** 空港 does not find the document 1, whose token is 関西国際空港. To find the parts of compound words, or a verb in any of its forms, change the [configuration](configuration.md#split-compound-words)
 
-[`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) in the repository has the first search as a SQL file.
+[`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) in the repository has such a search as a SQL file, with the filters of [Configuration](configuration.md#filter-the-tokens), and with numbers and letters in the documents.
