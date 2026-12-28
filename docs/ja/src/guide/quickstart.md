@@ -1,17 +1,15 @@
 # クイックスタート
 
-空のディレクトリから始めて、日本語のテキストを全文検索するまでの手順です。DuckDB CLI v2.0.1 を使います。コマンドは Linux の x86_64 用です。ほかのプラットフォームでは、[インストール](installation.md#拡張のダウンロード)の表にあるファイルを使ってください。
+空のディレクトリから始めて、日本語のテキストを全文検索するまでの手順です。DuckDB CLI v2.0.1 を使います。コマンドは Linux と macOS 用です。Windows の PowerShell では、辞書を[設定](configuration.md#辞書のダウンロード)のページのコマンドでダウンロードしてください。
 
-## 1. 拡張と辞書のダウンロード
+## 1. 辞書のダウンロード
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
-unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
 unzip lindera-ipadic-7.4.3.zip
 ```
 
-拡張の `lindera.duckdb_extension` と、辞書のディレクトリ `lindera-ipadic` ができます。
+辞書のディレクトリ `lindera-ipadic` ができます。
 
 ## 2. 設定ファイルの作成
 
@@ -23,20 +21,25 @@ segmenter:
   dictionary: "lindera-ipadic"
 ```
 
-## 3. 分かち書き
+## 3. 拡張のインストール
 
-同じディレクトリで、署名のない拡張を許可して DuckDB を起動します。
+同じディレクトリで DuckDB を起動します。
 
 ```sh
-duckdb -unsigned
+duckdb
 ```
 
-拡張を読み込み、設定ファイルを指定します。
+拡張をインストールして読み込み、設定ファイルを指定します。
 
 ```sql
-LOAD './lindera.duckdb_extension';
+INSTALL lindera FROM community;
+LOAD lindera;
 SET lindera_config_file = 'lindera.yml';
 ```
+
+`INSTALL` を実行するのは最初の 1 回だけです。拡張は、[ダウンロードしたファイルからインストール](installation.md#ダウンロードしたファイルからのインストール)することもできます。
+
+## 4. 分かち書き
 
 ```sql
 SELECT t.surface, t.details[1] AS pos
@@ -54,7 +57,7 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 └─────────┴─────────┘
 ```
 
-## 4. 検索
+## 5. 検索
 
 各テキストのトークンを空白でつないだ列を持つ表を作り、その列に `fts` の索引を張ります。
 

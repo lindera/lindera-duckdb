@@ -46,10 +46,12 @@ The tag starts `release.yml`, which does this in order:
 
 ## 4. DuckDB Community Extensions
 
-The extension is submitted to [DuckDB Community Extensions](https://github.com/duckdb/community-extensions), where each version needs a pull request of its own. It changes `extensions/lindera/description.yml`:
+The extension is in the [DuckDB Community Extensions](https://github.com/duckdb/community-extensions), where each version needs a pull request of its own. Until it is merged, `INSTALL lindera FROM community` gives the version before. The pull request changes `extensions/lindera/description.yml`:
 
 - `version`: the new version
 - `ref`: the full SHA of the commit of the tag
+
+Open it right after the release. Until it is merged, the README and [Quick Start](../guide/quickstart.md) install the extension of the version before with the dictionary of the new one. That works only when `format_version` in the `metadata.json` of the two dictionaries is the same. When it changed, keep the old version of the dictionary in these pages until the pull request is merged.
 
 The build there uses the head of `extension-ci-tools` for the version of DuckDB, and not the commit of the submodule here, and a version of Rust of its own.
 
@@ -62,3 +64,5 @@ The extension loads only into the version of DuckDB that it is built for, so a n
 - The submodule `extension-ci-tools`, which has a branch for each version of DuckDB
 - `@duckdb/duckdb-wasm` in `examples/wasm/package.json`, and Emscripten in the workflows
 - The version in the pages of this documentation
+
+Community Extensions builds every extension again for a new version of DuckDB. To have this one ready on the day of the release, open a pull request there before it, which adds `ref_next` to `description.yml`: the full SHA of a commit that works with the new version. It takes the place of `ref` when DuckDB is released. [Community Extension Development](https://duckdb.org/community_extensions/development) has the details.

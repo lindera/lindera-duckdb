@@ -11,7 +11,19 @@ IO Error: Extension "./lindera.duckdb_extension" could not be loaded because its
 Start the shell with the -unsigned parameter to allow this (e.g. duckdb -unsigned).
 ```
 
-署名のない拡張を許可していないと、この拡張は読み込めません。CLI は `duckdb -unsigned` で起動し、クライアントライブラリでは接続の設定に `allow_unsigned_extensions` を指定します。データベースを開いた後では変えられません。手順は[拡張の読み込み](installation.md#拡張の読み込み)にあります。
+ダウンロードしたファイルの拡張と、自分でビルドした拡張には署名がないので、署名のない拡張を許可したときだけ読み込めます。CLI は `duckdb -unsigned` で起動し、クライアントライブラリでは接続の設定に `allow_unsigned_extensions` を指定します。データベースを開いた後では変えられません。手順は[拡張の読み込み](installation.md#拡張の読み込み)にあります。
+
+[Community Extensions](installation.md#community-extensions-からのインストール) の拡張には署名があります。`LOAD lindera;` でこのメッセージが出るときは、前にファイルからインストールした拡張が残っています。`FORCE INSTALL lindera FROM community;` で置き換えてください。
+
+### Failed to download extension
+
+```text
+HTTP Error: Failed to download extension "lindera" at URL "http://community-extensions.duckdb.org/v1.5.6/linux_amd64/lindera.duckdb_extension.gz" (HTTP 404)
+```
+
+その DuckDB のバージョンかプラットフォーム用の拡張が、Community Extensions にありません。どちらも URL に出ていて、この例では `v1.5.6` と `linux_amd64` です。拡張があるのは DuckDB v2.0.1 用で、プラットフォームは `linux_amd64`、`linux_arm64`、`osx_amd64`、`osx_arm64`、`windows_amd64`、`windows_arm64`、`wasm_eh` です。Alpine Linux の DuckDB（`linux_amd64_musl` と `linux_arm64_musl`）用はありません。
+
+URL のホストが `extensions.duckdb.org` のときは、`FROM community` が抜けています。`INSTALL lindera FROM community;` と書いてください。
 
 ### The file was built specifically for DuckDB version 'v2.0.1'
 

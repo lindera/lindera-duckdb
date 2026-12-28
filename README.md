@@ -21,16 +21,14 @@ DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_t
 
 ## Example
 
-The extension needs DuckDB v2.0.1, and a dictionary. On Linux on x86_64, download the extension, and IPADIC for Japanese:
+The extension needs DuckDB v2.0.1, and a dictionary. Download IPADIC, for Japanese:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
-unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
 curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
 unzip lindera-ipadic-7.4.3.zip
 ```
 
-[Installation](https://lindera.github.io/lindera-duckdb/guide/installation.html) has the archives for the other platforms. Name the dictionary in a file `lindera.yml`:
+Name the dictionary in a file `lindera.yml`:
 
 ```yaml
 segmenter:
@@ -38,10 +36,11 @@ segmenter:
   dictionary: "lindera-ipadic"
 ```
 
-Start DuckDB in the same directory with `duckdb -unsigned`, and tokenize a text:
+Start `duckdb` in the same directory, install the extension from the [DuckDB Community Extensions](https://duckdb.org/community_extensions/), and tokenize a text:
 
 ```sql
-LOAD './lindera.duckdb_extension';
+INSTALL lindera FROM community;
+LOAD lindera;
 SET lindera_config_file = 'lindera.yml';
 
 SELECT t.surface, t.byte_start, t.byte_end, t.details[1] AS pos
@@ -58,6 +57,8 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 │ 行く    │          9 │       15 │ 動詞    │
 └─────────┴────────────┴──────────┴─────────┘
 ```
+
+[Installation](https://lindera.github.io/lindera-duckdb/guide/installation.html) also shows how to install the extension from a downloaded file, and how to update and uninstall it.
 
 [Full-Text Search](https://lindera.github.io/lindera-duckdb/guide/full_text_search.html) goes on from here to a search with `fts`. [`examples/cli`](examples/cli) has such a search as a file to run.
 

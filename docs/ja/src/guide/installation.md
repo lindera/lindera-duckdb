@@ -1,6 +1,9 @@
 # インストール
 
-拡張は `lindera.duckdb_extension` という 1 つのファイルです。リリースからダウンロードして、DuckDB v2.0.1 に読み込みます。
+拡張は、次のどちらかの方法でインストールします。どちらの方法でも、DuckDB v2.0.1 が必要です。
+
+- [Community Extensions からのインストール](#community-extensions-からのインストール)：SQL を 2 行実行するだけです。通常はこちらを使います
+- [ダウンロードしたファイルからのインストール](#ダウンロードしたファイルからのインストール)：インターネットにつながらないコンピューターで使うときや、拡張のバージョンを固定するときに使います
 
 ## DuckDB のバージョンの確認
 
@@ -10,7 +13,38 @@ duckdb --version
 
 `v2.0.1` と表示されることを確かめます。それより新しいバージョンも含めて、ほかのバージョンでは読み込めません。
 
-## 拡張のダウンロード
+## Community Extensions からのインストール
+
+拡張は [DuckDB Community Extensions](https://duckdb.org/community_extensions/) に登録されています。DuckDB で次の SQL を実行します。
+
+```sql
+INSTALL lindera FROM community;
+LOAD lindera;
+```
+
+`INSTALL` は、プラットフォームに合うファイルをダウンロードして、DuckDB の拡張用のディレクトリに保存します。実行するのは最初の 1 回だけです。`LOAD` はセッションごとに実行します。
+
+クライアントライブラリでも、同じ SQL を実行します。Python の例を示します。
+
+```python
+import duckdb
+
+connection = duckdb.connect()
+connection.execute("INSTALL lindera FROM community")
+connection.execute("LOAD lindera")
+```
+
+前にファイルからインストールした拡張があると、`INSTALL` は何もせずに終わります。次の SQL で置き換えてください。
+
+```sql
+FORCE INSTALL lindera FROM community;
+```
+
+## ダウンロードしたファイルからのインストール
+
+拡張は `lindera.duckdb_extension` という 1 つのファイルです。リリースからダウンロードして、DuckDB に読み込みます。
+
+### 拡張のダウンロード
 
 各[リリース](https://github.com/lindera/lindera-duckdb/releases)に、プラットフォームごとの zip ファイルがあります。
 
@@ -40,7 +74,7 @@ tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
 
 `lindera.duckdb_extension` の名前は変えないでください。DuckDB は、拡張の名前をファイル名から決めます。
 
-## 拡張の読み込み
+### 拡張の読み込み
 
 このファイルには DuckDB の署名がないので、署名のない拡張を許可したときだけ読み込めます。許可は DuckDB の起動時に指定します。
 
@@ -69,7 +103,7 @@ connection.execute("LOAD './lindera.duckdb_extension'")
 INSTALL './lindera.duckdb_extension';
 ```
 
-`INSTALL` は、DuckDB の拡張用のディレクトリにファイルをコピーします。その後は `LOAD lindera;` だけで読み込めます。このときも、署名のない拡張の許可は必要です。
+`INSTALL` は、DuckDB の拡張用のディレクトリにファイルをコピーします。その後は `LOAD lindera;` だけで読み込めます。このときも、署名のない拡張の許可は必要です。前に Community Extensions からインストールした拡張があるときは、`INSTALL` の代わりに `FORCE INSTALL` と書いて置き換えます。
 
 ## インストールの確認
 
@@ -89,6 +123,41 @@ WHERE extension_name = 'lindera';
 ```
 
 関数を使うには辞書が必要です。続きは[クイックスタート](quickstart.md)か[設定](configuration.md)にあります。
+
+## 更新
+
+Community Extensions からインストールした拡張は、次の SQL で新しいバージョンにします。
+
+```sql
+UPDATE EXTENSIONS (lindera);
+```
+
+ファイルからインストールした拡張は、新しいリリースのファイルをダウンロードして置き換えます。このときも、署名のない拡張の許可が必要です。
+
+```sql
+FORCE INSTALL './lindera.duckdb_extension';
+```
+
+どちらの場合も、DuckDB を再起動して `LOAD lindera;` を実行すると、新しいバージョンになります。[辞書](configuration.md#辞書のダウンロード)も、拡張と同じバージョンのものに替えてください。
+
+## アンインストール
+
+DuckDB には、拡張をアンインストールするコマンドがありません。インストールされたファイルを削除します。ファイルの場所は、次の SQL で分かります。
+
+```sql
+SELECT install_path
+FROM duckdb_extensions()
+WHERE extension_name = 'lindera';
+```
+
+DuckDB を終了してから、そのファイルと、同じディレクトリにある `lindera.duckdb_extension.info` を削除します。Linux の x86_64 では、次のようにします。
+
+```sh
+rm ~/.duckdb/extensions/v2.0.1/linux_amd64/lindera.duckdb_extension
+rm ~/.duckdb/extensions/v2.0.1/linux_amd64/lindera.duckdb_extension.info
+```
+
+辞書と設定ファイルは、このディレクトリにはありません。不要なら、置いた場所から削除してください。
 
 ## ほかの入れ方
 

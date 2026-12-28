@@ -1,6 +1,6 @@
 # Embedded Dictionaries
 
-The extension of a release embeds no dictionary. An extension that you build yourself can have one inside, so that nothing is downloaded where it is used.
+The extension is distributed without a dictionary. An extension that you build yourself can have one inside, so that nothing is downloaded where it is used.
 
 ## Build the extension
 
