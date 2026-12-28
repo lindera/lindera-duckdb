@@ -101,4 +101,4 @@ ORDER BY score DESC;
 
 - [Configuration](configuration.md): other dictionaries, and filters that drop particles or normalize text
 - [Full-Text Search](full_text_search.md): what each step does, and what to keep in mind
-- [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) in the repository: the same search as a file to run, with an extension that you build
+- [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) in the repository: such a search as a file to run, with an extension that you build, and with filters that convert numbers and ignore the case

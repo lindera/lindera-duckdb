@@ -4,8 +4,8 @@ This example tokenizes text and searches it with DuckDB's `fts` extension in the
 
 | File | Contents |
 | --- | --- |
-| [`lindera.yml`](lindera.yml) | The Lindera configuration file, which names the directory of the dictionary |
-| [`search.sql`](search.sql) | Loads the extension, points it at `lindera.yml`, tokenizes a text, and searches four documents |
+| [`lindera.yml`](lindera.yml) | The Lindera configuration file, which names the directory of the dictionary, with the filters of [`resources/lindera.yml`](../../resources/lindera.yml) |
+| [`search.sql`](search.sql) | Loads the extension, points it at `lindera.yml`, tokenizes a text, and searches the documents of [`documents.tsv`](../../resources/shared/documents.tsv) |
 
 ## Run
 
@@ -29,29 +29,37 @@ duckdb -unsigned -f search.sql
 
 `-unsigned` lets DuckDB load an extension that is built locally. `INSTALL fts` downloads the extension `fts` the first time.
 
-The first table has the tokens of `東京に行く`, and the second the documents that have any of the words of the query `東京 限定`, the best match first:
+The first table has the tokens of `鉛筆を三十五本買った。`, and the second the documents that have any of the words of each of three queries, the best match first:
 
 ```text
 ┌─────────┬─────────┐
 │ surface │   pos   │
 │ varchar │ varchar │
 ├─────────┼─────────┤
-│ 東京    │ 名詞    │
-│ に      │ 助詞    │
-│ 行く    │ 動詞    │
+│ 鉛筆    │ 名詞    │
+│ 35      │ 名詞    │
+│ 本      │ 名詞    │
+│ 買っ    │ 動詞    │
 └─────────┴─────────┘
-┌───────┬────────────────────────────────────────┬────────────────────┐
-│  id   │                  body                  │       score        │
-│ int32 │                varchar                 │       double       │
-├───────┼────────────────────────────────────────┼────────────────────┤
-│     2 │ 東京国際空港で限定のお土産を買った。   │ 0.5435444414148776 │
-│     1 │ 関西国際空港限定トートバッグを買った。 │ 0.3373472873660701 │
-│     3 │ 関西の空港から東京へ飛んだ。           │ 0.3076541275979074 │
-└───────┴────────────────────────────────────────┴────────────────────┘
+┌───────────┬───────┬────────────────────────────────────────┬────────────────────┐
+│   query   │  id   │                  text                  │       score        │
+│  varchar  │ int32 │                varchar                 │       double       │
+├───────────┼───────┼────────────────────────────────────────┼────────────────────┤
+│ 東京 限定 │     2 │ 東京国際空港で限定のお土産を買った。   │ 1.0024136967582051 │
+│ 東京 限定 │     1 │ 関西国際空港限定トートバッグを買った。 │ 0.6614419764400211 │
+│ 東京 限定 │     3 │ 関西の空港から東京へ飛んだ。           │ 0.6614419764400211 │
+│ 35本      │     5 │ 鉛筆を三十五本買った。                 │ 1.3228839528800422 │
+│ 35本      │     6 │ 鉛筆を35本買った。                     │ 1.3228839528800422 │
+│ lindera   │     7 │ Linderaを使う。                        │ 1.1143463314182396 │
+└───────────┴───────┴────────────────────────────────────────┴────────────────────┘
 ```
+
+The filters of `lindera.yml` write the numbers in Arabic numerals and lower the case, so `35本` finds `三十五本`, and `lindera` finds `Lindera`. [Configuration](https://lindera.github.io/lindera-duckdb/guide/configuration.html#filter-the-tokens) says what each filter does.
+
+[lindera-sqlite](https://github.com/lindera/lindera-sqlite) and [lindera-tantivy](https://github.com/lindera/lindera-tantivy) test the same configuration with the same documents.
 
 ## Change it
 
 - The extension is in another directory: change the path in `LOAD`. The file has to keep the name `lindera.duckdb_extension`, from which DuckDB takes the name of the extension
-- Another dictionary: download it from the same release, and change `dictionary:` in `lindera.yml` to its directory. `details[1]` is the part of speech in IPADIC, and the fields differ in other dictionaries
-- Another working directory: write absolute paths in `LOAD`, in `SET lindera_config_file` and in `lindera.yml`. DuckDB and the extension resolve relative ones against the working directory
+- Another dictionary: download it from the same release, and change `dictionary:` in `lindera.yml` to its directory. `details[1]` is the part of speech in IPADIC, and the fields differ in other dictionaries, so take the token filters from the configuration of that dictionary in [`resources/`](../../resources)
+- Another working directory: write absolute paths in `LOAD`, in `SET lindera_config_file`, in `read_csv` and in `lindera.yml`. DuckDB and the extension resolve relative ones against the working directory

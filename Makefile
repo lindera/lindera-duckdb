@@ -107,8 +107,10 @@ configure: venv platform extension_version ## Make the venv of Python that the t
 
 # The tests in test/sql that tokenize text need a dictionary, which the extension does not embed.
 # dictionary downloads IPADIC and the model of the dependency filter for it from the Lindera
-# release, and writes two configuration files, without and with the filter, which e2e and
-# e2e-release name in LINDERA_TEST_CONFIG_FILE and in LINDERA_TEST_DEPENDENCY_CONFIG_FILE.
+# release, and writes three configuration files, which e2e and e2e-release name: without any filter
+# in LINDERA_TEST_CONFIG_FILE, with the filter of the dependencies in
+# LINDERA_TEST_DEPENDENCY_CONFIG_FILE, and that of examples/cli, with the path of the dictionary
+# changed, in LINDERA_TEST_SHARED_CONFIG_FILE.
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
 # (/d/a/...) is not a path that the extension can open on Windows. The example in examples/wasm
 # downloads the dictionaries of the version in its package.json, which has to be the same.
@@ -121,7 +123,8 @@ DICTIONARY_PATH := $(DICTIONARY_DIR)/lindera-$(LINDERA_DICTIONARY)
 MODEL_PATH := $(DICTIONARY_DIR)/lindera-dependency-$(LINDERA_DICTIONARY)/dependency.model
 TEST_CONFIG_FILE := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
 TEST_DEPENDENCY_CONFIG_FILE := .tmp/lindera-dependency-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
-TEST_CONFIG_FILES = LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" LINDERA_TEST_DEPENDENCY_CONFIG_FILE="$(TEST_DEPENDENCY_CONFIG_FILE)"
+TEST_SHARED_CONFIG_FILE := .tmp/lindera-shared-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).yml
+TEST_CONFIG_FILES = LINDERA_TEST_CONFIG_FILE="$(TEST_CONFIG_FILE)" LINDERA_TEST_DEPENDENCY_CONFIG_FILE="$(TEST_DEPENDENCY_CONFIG_FILE)" LINDERA_TEST_SHARED_CONFIG_FILE="$(TEST_SHARED_CONFIG_FILE)"
 
 $(DICTIONARY_ZIP) $(MODEL_ZIP):
 	mkdir -p .tmp
@@ -146,7 +149,10 @@ $(TEST_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json
 $(TEST_DEPENDENCY_CONFIG_FILE): $(DICTIONARY_PATH)/metadata.json $(MODEL_PATH)
 	printf 'segmenter:\n  mode: "normal"\n  dictionary: "%s"\ntoken_filters:\n  - kind: "japanese_dependency"\n    args:\n      model: "%s"\n' "$(DICTIONARY_PATH)" "$(MODEL_PATH)" > $@
 
-dictionary: $(TEST_CONFIG_FILE) $(TEST_DEPENDENCY_CONFIG_FILE) ## Download the files that the tests or the examples need from the release of Lindera into .tmp, and write a configuration file for them
+$(TEST_SHARED_CONFIG_FILE): examples/cli/lindera.yml $(DICTIONARY_PATH)/metadata.json
+	sed 's|^  dictionary: .*|  dictionary: "$(DICTIONARY_PATH)"|' $< > $@
+
+dictionary: $(TEST_CONFIG_FILE) $(TEST_DEPENDENCY_CONFIG_FILE) $(TEST_SHARED_CONFIG_FILE) ## Download the files that the tests or the examples need from the release of Lindera into .tmp, and write a configuration file for them
 
 # build, e2e and e2e-release run each step in a make of its own, one after the other, so that
 # make -j does not build the extension before configure: check_configure stops a build that comes
@@ -181,17 +187,19 @@ test: ## Run the tests of the Rust code, other than the end-to-end tests
 
 # test-features runs the unit tests that need the features in TEST_FEATURES, and builds the
 # extension with them, in debug mode. On that build, it runs the SQL tests in test/sql with the
-# dictionary and the model that the extension embeds, which the files in test/config name.
+# dictionary and the model that the extension embeds, which the files in test/config and
+# resources/lindera.yml name.
 test-features: ## Run the tests and the checks that need the features of the dictionaries and the dependency filter
 	cargo test --locked --features=$(TEST_FEATURES)
 	$(MAKE) configure
 	$(MAKE) debug FEATURES=$(TEST_FEATURES)
-	LINDERA_TEST_CONFIG_FILE=test/config/ipadic.yml LINDERA_TEST_DEPENDENCY_CONFIG_FILE=test/config/dependency-ipadic.yml $(MAKE) test_debug
+	LINDERA_TEST_CONFIG_FILE=test/config/ipadic.yml LINDERA_TEST_DEPENDENCY_CONFIG_FILE=test/config/dependency-ipadic.yml LINDERA_TEST_SHARED_CONFIG_FILE=resources/lindera.yml $(MAKE) test_debug
 
 # test_debug and test_release run the SQL tests in test/sql on build/debug and on build/release,
 # with the test runner in the venv. The tests that tokenize text run only when
-# LINDERA_TEST_CONFIG_FILE names a configuration file, and those of the dependency filter only when
-# LINDERA_TEST_DEPENDENCY_CONFIG_FILE names one with the filter.
+# LINDERA_TEST_CONFIG_FILE names a configuration file, those of the dependency filter only when
+# LINDERA_TEST_DEPENDENCY_CONFIG_FILE names one with the filter, and those of the files in
+# resources/shared only when LINDERA_TEST_SHARED_CONFIG_FILE names that of resources/lindera.yml.
 test_debug: test_extension_debug ## Run the end-to-end tests on the extension in debug mode, without building it
 test_release: test_extension_release ## Run the end-to-end tests on the extension in release mode, without building it
 

@@ -88,4 +88,4 @@ ORDER BY score DESC;
 - **索引は表の変更に追従しません。** 行を変えたら、トークンの列を更新し、`overwrite = 1` を付けて `create_fts_index` を実行し直します
 - **文書は、その文書が持つトークンで見つかります。** 文書 1 のトークンは「関西国際空港」なので、「空港」では見つかりません。複合語の一部や、動詞のどの活用形でも見つかるようにするには、[設定](configuration.md#複合語の分割)を変えます
 
-リポジトリの [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) に、最初の検索の SQL ファイルがあります。
+リポジトリの [`examples/cli`](https://github.com/lindera/lindera-duckdb/tree/main/examples/cli) に、同じような検索の SQL ファイルがあります。[設定](configuration.md#トークンのフィルター)のフィルターを使い、数や英字の入った文書も検索します。
