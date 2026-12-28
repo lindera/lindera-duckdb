@@ -22,7 +22,7 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 
 ## What it is for
 
-DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its built-in tokenizers, which split text on whitespace and punctuation. Japanese and Chinese text has no spaces between words, and Korean text joins particles to words, so `fts` alone does not find their words. With lindera-duckdb, `fts` indexes the tokens that Lindera finds. See [Full-Text Search](guide/full_text_search.md).
+DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) ranks documents with BM25, but it accepts only its two built-in tokenizers, which split text on whitespace and punctuation, or split kanji and kana into single characters. Japanese and Chinese text has no spaces between words, and Korean text joins particles to words, so `fts` alone does not find their words. With lindera-duckdb, `fts` indexes the tokens that Lindera finds. See [Full-Text Search](guide/full_text_search.md).
 
 The function also gives the part of speech and the other details of each token, and the [dependencies](guide/dependency.md) between the phrases of a Japanese sentence.
 

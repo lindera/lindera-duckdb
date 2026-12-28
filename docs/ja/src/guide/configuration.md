@@ -105,6 +105,8 @@ token_filters:
 
 タグには、品詞の細分類まですべて書きます。IPADIC では、`助詞` とだけ書いても何も除かれません。
 
+除いたトークンの場所は、`fts` の索引に残りません。フレーズ検索を使う前に、[単語の位置とフレーズ検索](full_text_search.md#単語の位置とフレーズ検索)を読んでください。
+
 フィルターは、ファイルに書いた順に動きます。[フィルターの一覧](https://lindera.github.io/lindera/ja/lindera-analysis/filters.html)は Lindera のドキュメントにあります。
 
 リポジトリの [`resources/`](https://github.com/lindera/lindera-duckdb/tree/main/resources) に、いくつかの辞書について、より長い例があります。例のファイルは、[拡張に組み込んだ辞書](embedded_dictionaries.md)を指定しています。ダウンロードした辞書で使うときは、`dictionary:` の行を辞書のディレクトリに変えてください。

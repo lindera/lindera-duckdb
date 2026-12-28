@@ -1,6 +1,6 @@
 # Full-Text Search
 
-DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) splits text on whitespace and punctuation, and takes no other tokenizer. So the text is tokenized before `fts` sees it:
+DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_text_search) takes only its two built-in tokenizers. One splits text on whitespace and punctuation, the other splits kanji and kana into single characters, and neither finds the words of Japanese. So the text is tokenized before `fts` sees it:
 
 1. Make a column of the tokens of each text, joined by spaces
 2. Build an FTS index on that column
@@ -80,6 +80,54 @@ ORDER BY score DESC;
 ├───────┼──────────────────────────────────────┼────────────────────┤
 │     2 │ 東京国際空港で限定のお土産を買った。 │ 0.5435444414148776 │
 └───────┴──────────────────────────────────────┴────────────────────┘
+```
+
+## Word positions and phrase search
+
+All that `fts` gets is the text of the tokens that are left, joined by spaces. A token that a [filter](configuration.md#filter-the-tokens) drops leaves no gap, and the words around it become neighbors. This is not what Lucene does: its filters can [leave a gap in the positions](https://lucene.apache.org/core/10_3_1/core/org/apache/lucene/analysis/tokenattributes/PositionIncrementAttribute.html) for the tokens they drop.
+
+The searches with `match_bm25` above do not use positions, so the difference does not affect them. It affects a search for a phrase, with [`search_layered_bm25`](https://github.com/duckdb/duckdb-fts#layered-bm25-search) on an index that is built with `layered_search = 1`. These are the documents that a search for the phrase 本を読んだ finds:
+
+| Particles, auxiliary verbs, and punctuation | 彼は本を読んだ。 | 本は読んだ。 | これは本です。読んだ人は多い。 |
+| --- | --- | --- | --- |
+| Kept | Found | Not found | Not found |
+| Dropped by the `stopwords` of `fts` | Found | Found | Not found |
+| Dropped by the filters of the configuration file | Found | Found | Found |
+
+For exact phrases, use an index that keeps every token. To ignore which particle is used, drop the particles with `stopwords` and not with filters: each dropped word leaves a gap, so words that are further apart do not match. `stopwords` takes the name of a table of the words to drop, which has to include the particles of the queries.
+
+`stopwords` compares only the spelling, and not the part of speech. With the auxiliary verb ない in the table, the ない of お金がない is dropped too, and a search for お金がない also finds お金がある.
+
+```sql
+CREATE TABLE sentences AS
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+FROM (VALUES
+  (1, '彼は本を読んだ。'),
+  (2, '本は読んだ。'),
+  (3, 'これは本です。読んだ人は多い。')
+) AS v(id, body);
+
+CREATE TABLE particles AS
+SELECT unnest(['は', 'が', 'を', 'に', 'へ', 'で', 'と', 'も', 'の', 'だ', 'た', 'です', 'ます', '、', '。']) AS word;
+
+PRAGMA create_fts_index('sentences', 'id', 'body_tokens', stemmer = 'none', stopwords = 'particles', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+', layered_search = 1);
+```
+
+```sql
+SELECT s.id, s.body
+FROM fts_main_sentences.search_layered_bm25(array_to_string([t.surface FOR t IN lindera_tokenize('本を読んだ')], ' '), query_mode := 'phrase') AS found
+JOIN sentences AS s ON s.id = found.docname
+ORDER BY found.rank;
+```
+
+```text
+┌───────┬──────────────────┐
+│  id   │       body       │
+│ int32 │     varchar      │
+├───────┼──────────────────┤
+│     2 │ 本は読んだ。     │
+│     1 │ 彼は本を読んだ。 │
+└───────┴──────────────────┘
 ```
 
 ## Keep in mind

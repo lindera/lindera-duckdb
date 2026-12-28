@@ -1,6 +1,6 @@
 # 全文検索
 
-DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_text_search)は、空白と記号でテキストを区切り、ほかのトークナイザーを受け付けません。そこで、`fts` に渡す前に分かち書きします。
+DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_text_search)が受け付けるのは、組み込みの 2 つのトークナイザーだけです。空白と記号で区切るものと、漢字と仮名を 1 文字ずつに分けるもので、どちらも日本語の単語を見つけられません。そこで、`fts` に渡す前に分かち書きします。
 
 1. 各テキストのトークンを空白でつないだ列を作る
 2. その列に FTS の索引を張る
@@ -80,6 +80,54 @@ ORDER BY score DESC;
 ├───────┼──────────────────────────────────────┼────────────────────┤
 │     2 │ 東京国際空港で限定のお土産を買った。 │ 0.5435444414148776 │
 └───────┴──────────────────────────────────────┴────────────────────┘
+```
+
+## 単語の位置とフレーズ検索
+
+`fts` に渡るのは、残ったトークンを空白でつないだ文字列だけです。[フィルター](configuration.md#トークンのフィルター)で除いたトークンの場所に空きは残らず、前後の単語が隣り合います。Lucene とは違います。Lucene のフィルターは、除いたトークンの分だけ[位置を空けておけます](https://lucene.apache.org/core/10_3_1/core/org/apache/lucene/analysis/tokenattributes/PositionIncrementAttribute.html)。
+
+上の `match_bm25` の検索は位置を使わないので、この違いは影響しません。影響するのは、索引を `layered_search = 1` で作り、[`search_layered_bm25`](https://github.com/duckdb/duckdb-fts#layered-bm25-search) でフレーズを検索するときです。次の表は、「本を読んだ」のフレーズ検索で見つかる文書です。
+
+| 助詞・助動詞・句読点 | 彼は本を読んだ。 | 本は読んだ。 | これは本です。読んだ人は多い。 |
+| --- | --- | --- | --- |
+| 除かない | 見つかる | 見つからない | 見つからない |
+| `fts` の `stopwords` で除く | 見つかる | 見つかる | 見つからない |
+| 設定ファイルのフィルターで除く | 見つかる | 見つかる | 見つかる |
+
+語順どおりの厳密なフレーズ検索には、何も除かない索引を使います。助詞の違いを無視したいときは、フィルターではなく `stopwords` で除きます。除いた単語の数だけ位置が空くので、離れた単語は一致しません。`stopwords` には、除く単語の表の名前を渡します。表には、検索語に使う助詞も入れます。
+
+`stopwords` は品詞を見ず、表記だけで比べます。助動詞の「ない」を表に入れると、「お金がない」の「ない」も除かれ、「お金がない」の検索で「お金がある」も見つかります。
+
+```sql
+CREATE TABLE sentences AS
+SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+FROM (VALUES
+  (1, '彼は本を読んだ。'),
+  (2, '本は読んだ。'),
+  (3, 'これは本です。読んだ人は多い。')
+) AS v(id, body);
+
+CREATE TABLE particles AS
+SELECT unnest(['は', 'が', 'を', 'に', 'へ', 'で', 'と', 'も', 'の', 'だ', 'た', 'です', 'ます', '、', '。']) AS word;
+
+PRAGMA create_fts_index('sentences', 'id', 'body_tokens', stemmer = 'none', stopwords = 'particles', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+', layered_search = 1);
+```
+
+```sql
+SELECT s.id, s.body
+FROM fts_main_sentences.search_layered_bm25(array_to_string([t.surface FOR t IN lindera_tokenize('本を読んだ')], ' '), query_mode := 'phrase') AS found
+JOIN sentences AS s ON s.id = found.docname
+ORDER BY found.rank;
+```
+
+```text
+┌───────┬──────────────────┐
+│  id   │       body       │
+│ int32 │     varchar      │
+├───────┼──────────────────┤
+│     2 │ 本は読んだ。     │
+│     1 │ 彼は本を読んだ。 │
+└───────┴──────────────────┘
 ```
 
 ## 注意点

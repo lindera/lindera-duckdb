@@ -105,6 +105,8 @@ token_filters:
 
 A tag has to name the part of speech with all of its subcategories: `助詞` alone drops no word of IPADIC.
 
+A dropped token leaves no gap in the index of `fts`. Before you search for phrases, see [Word positions and phrase search](full_text_search.md#word-positions-and-phrase-search).
+
 The filters run in the order of the file. The [list of the filters](https://lindera.github.io/lindera/lindera-analysis/filters.html) is in the documentation of Lindera.
 
 [`resources/`](https://github.com/lindera/lindera-duckdb/tree/main/resources) in the repository has a longer example for each of several dictionaries. These files name dictionaries that are [embedded in the extension](embedded_dictionaries.md): with a downloaded one, change the line `dictionary:` to its directory.

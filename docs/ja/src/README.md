@@ -22,7 +22,7 @@ FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
 
 ## 用途
 
-DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_text_search)は、BM25 で文書に順位を付けます。ただし、使えるのは空白と記号でテキストを区切る組み込みのトークナイザーだけです。日本語と中国語は単語の間に空白がなく、韓国語は助詞が単語に付くため、`fts` だけでは単語を見つけられません。lindera-duckdb を使うと、Lindera が見つけたトークンを `fts` の索引に入れられます。手順は[全文検索](guide/full_text_search.md)にあります。
+DuckDB の [`fts` 拡張](https://duckdb.org/docs/stable/core_extensions/full_text_search)は、BM25 で文書に順位を付けます。ただし、使えるのは組み込みの 2 つのトークナイザーだけで、空白と記号で区切るか、漢字と仮名を 1 文字ずつに分けます。日本語と中国語は単語の間に空白がなく、韓国語は助詞が単語に付くため、`fts` だけでは単語を見つけられません。lindera-duckdb を使うと、Lindera が見つけたトークンを `fts` の索引に入れられます。手順は[全文検索](guide/full_text_search.md)にあります。
 
 この関数は、トークンごとの品詞などの詳細と、日本語の文の[係り受け](guide/dependency.md)も返します。
 
