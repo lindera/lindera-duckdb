@@ -65,3 +65,29 @@ token_filters:
   - kind: "remove_diacritical_mark"
     args:
       japanese: false
+  # lindera and LINDERA find Linderaを使う.
+  - kind: "lowercase"
+    args: {}
+  # IPADIC tags the ASCII symbols, and so the full-width ones that NFKC makes ASCII ones of, as
+  # 名詞,サ変接続, the part of speech of words such as 検索, so no stop tag drops them alone.
+  # `mapping` empties their tokens, those of several in a row such as !? too, and `length` drops the
+  # empty ones. The symbols after the ASCII ones are those that the stop tags drop when they are
+  # alone, but that are one token with an ASCII symbol beside them, such as the 。 of （笑）。. Both
+  # come after `japanese_compound_word`, for which a symbol keeps two numbers apart: 3.5本 is 3, 5
+  # and 本.
+  - kind: "mapping"
+    args:
+      mapping: {
+        "!": "", "\"": "", "#": "", "$": "", "%": "", "&": "", "'": "", "(": "",
+        ")": "", "*": "", "+": "", ",": "", "-": "", ".": "", "/": "", ":": "",
+        ";": "", "<": "", "=": "", ">": "", "?": "", "@": "", "[": "", "\\": "",
+        "]": "", "^": "", "_": "", "`": "", "{": "", "|": "", "}": "", "~": "",
+        "£": "", "‐": "", "―": "", "‖": "", "‘": "", "’": "", "“": "", "”": "",
+        "′": "", "※": "", "←": "", "↑": "", "→": "", "↓": "", "−": "", "■": "",
+        "□": "", "▲": "", "△": "", "▼": "", "▽": "", "◆": "", "◇": "", "○": "",
+        "◎": "", "●": "", "★": "", "☆": "", "、": "", "。": "", "〃": "", "〈": "",
+        "〉": "", "《": "", "》": "", "「": "", "」": "", "『": "", "』": "", "【": "",
+        "】": "", "〒": "", "〓": "", "〔": "", "〕": "", "〜": ""}
+  - kind: "length"
+    args:
+      min: 1
