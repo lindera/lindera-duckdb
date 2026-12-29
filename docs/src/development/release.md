@@ -19,7 +19,7 @@ In a pull request, change the version in all of these places:
 This command lists what is left of an old version:
 
 ```sh
-git grep -nF 7.4.3
+git grep -nF 7.5.0
 ```
 
 In the same pull request, check that the feature `embed-cjk` in `Cargo.toml` still has the dictionaries of the `embed-cjk` of Lindera.
@@ -34,7 +34,7 @@ On `main`, start the workflow `release.yml` by hand. It builds and tests the arc
 make tag
 ```
 
-It reads the version from `Cargo.toml`, makes the tag, such as `v7.4.3`, on the commit that is checked out, and pushes it. Check out the merge on `main` first.
+It reads the version from `Cargo.toml`, makes the tag, such as `v7.5.0`, on the commit that is checked out, and pushes it. Check out the merge on `main` first.
 
 The tag starts `release.yml`, which does this in order:
 

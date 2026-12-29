@@ -239,6 +239,30 @@ mod tests {
         assert!(mismatches.is_empty(), "{mismatches:#?}");
     }
 
+    /// The configuration has three character filters. unicode_normalize makes the text shorter, as
+    /// the full-width digits take three bytes each, and mapping changes リンデラ to Lindera.
+    #[test]
+    fn the_offsets_point_to_the_original_text_with_several_character_filters() {
+        let text = "リンデラを使う１２３";
+        let tokens = tokens("resources/lindera.yml", text);
+        let originals: Vec<_> = tokens
+            .iter()
+            .map(|token| {
+                let range = token.byte_start as usize..token.byte_end as usize;
+                // None is an offset inside a character.
+                (token.surface.as_str(), text.get(range))
+            })
+            .collect();
+        assert_eq!(
+            originals,
+            [
+                ("lindera", Some("リンデラ")),
+                ("使う", Some("使う")),
+                ("123", Some("１２３")),
+            ]
+        );
+    }
+
     #[test]
     fn a_token_has_no_dependency_without_the_filter() {
         let tokens = tokens("test/config/ipadic.yml", "彼は赤い花を見た。");

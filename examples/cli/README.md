@@ -13,8 +13,8 @@ From the root of the repository, download the dictionary into the directory of t
 
 ```sh
 cd examples/cli
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-unzip lindera-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+unzip lindera-ipadic-7.5.0.zip
 duckdb -unsigned -f search.sql
 ```
 
@@ -22,8 +22,8 @@ In PowerShell on Windows, call `curl.exe` and unpack the archive with `tar`, as 
 
 ```powershell
 cd examples/cli
-curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-tar -xf lindera-ipadic-7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+tar -xf lindera-ipadic-7.5.0.zip
 duckdb -unsigned -f search.sql
 ```
 

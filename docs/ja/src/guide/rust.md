@@ -10,7 +10,7 @@ lindera-duckdb の既定の feature は、ファイルから読み込む拡張�
 [dependencies]
 duckdb = { version = "=1.20001.0", features = ["bundled"] }
 lindera = "7.4"
-lindera-duckdb = { version = "7.4.3", default-features = false, features = ["static", "embed-ipadic"] }
+lindera-duckdb = { version = "7.5.0", default-features = false, features = ["static", "embed-ipadic"] }
 ```
 
 辞書を組み込む feature は[辞書の組み込み](embedded_dictionaries.md)にあります。

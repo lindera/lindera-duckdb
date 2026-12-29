@@ -7,15 +7,15 @@
 フィルターは、辞書ごとに作られたモデルを読みます。IPADIC の例を示します。
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
-unzip lindera-dependency-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-dependency-ipadic-7.5.0.zip
+unzip lindera-dependency-ipadic-7.5.0.zip
 ```
 
 Windows の PowerShell では、次のようにします。
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
-tar -xf lindera-dependency-ipadic-7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-dependency-ipadic-7.5.0.zip
+tar -xf lindera-dependency-ipadic-7.5.0.zip
 ```
 
 | 辞書 | モデル |

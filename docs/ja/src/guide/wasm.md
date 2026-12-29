@@ -13,7 +13,7 @@ await connection.query('INSTALL lindera FROM community');
 await connection.query('LOAD lindera');
 ```
 
-拡張を自分のサイトから配信することもできます。ファイルは `lindera.duckdb_extension.wasm` で、[リリース](https://github.com/lindera/lindera-duckdb/releases)の `lindera-duckdb-wasm_eh-v7.4.3.zip` に入っています。署名がないので、署名のない拡張を許可したデータベースに URL で読み込みます。
+拡張を自分のサイトから配信することもできます。ファイルは `lindera.duckdb_extension.wasm` で、[リリース](https://github.com/lindera/lindera-duckdb/releases)の `lindera-duckdb-wasm_eh-v7.5.0.zip` に入っています。署名がないので、署名のない拡張を許可したデータベースに URL で読み込みます。
 
 ```js
 await db.open({ allowUnsignedExtensions: true });
@@ -46,8 +46,8 @@ await connection.query("SET lindera_config_file = 'opfs://lindera/ipadic/lindera
 リポジトリの [`examples/wasm`](https://github.com/lindera/lindera-duckdb/tree/main/examples/wasm) は、分かち書きと `fts` での検索をブラウザだけで行うページです。Node.js 22.12 以降が必要です。リリースの拡張で動かすには、リポジトリのルートで zip を展開し、`LINDERA_EXTENSION` でファイルを指定します。
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-wasm_eh-v7.4.3.zip
-unzip lindera-duckdb-wasm_eh-v7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-wasm_eh-v7.5.0.zip
+unzip lindera-duckdb-wasm_eh-v7.5.0.zip
 npm ci --prefix examples/wasm
 LINDERA_EXTENSION=lindera.duckdb_extension.wasm npm start --prefix examples/wasm
 ```

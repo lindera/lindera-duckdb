@@ -19,7 +19,7 @@ lindera-duckdb のバージョンは、ビルドに使う Lindera のバージ�
 次のコマンドで、残っている古いバージョンを探せます。
 
 ```sh
-git grep -nF 7.4.3
+git grep -nF 7.5.0
 ```
 
 同じプルリクエストで、`Cargo.toml` の feature `embed-cjk` の辞書が、Lindera の `embed-cjk` の辞書と同じままかを確かめます。
@@ -34,7 +34,7 @@ git grep -nF 7.4.3
 make tag
 ```
 
-`Cargo.toml` からバージョンを読み、checkout しているコミットに `v7.4.3` のようなタグを付けて push します。先に、`main` の merge のコミットを checkout しておきます。
+`Cargo.toml` からバージョンを読み、checkout しているコミットに `v7.5.0` のようなタグを付けて push します。先に、`main` の merge のコミットを checkout しておきます。
 
 タグを push すると `release.yml` が動き、次を順に行います。
 

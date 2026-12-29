@@ -50,26 +50,26 @@ FORCE INSTALL lindera FROM community;
 
 | プラットフォーム | ファイル |
 | --- | --- |
-| Linux、x86_64 | `lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip` |
-| Linux、ARM64 | `lindera-duckdb-aarch64-unknown-linux-gnu-v7.4.3.zip` |
-| macOS、Intel | `lindera-duckdb-x86_64-apple-darwin-v7.4.3.zip` |
-| macOS、Apple シリコン | `lindera-duckdb-aarch64-apple-darwin-v7.4.3.zip` |
-| Windows、x86_64 | `lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip` |
-| Windows、ARM64 | `lindera-duckdb-aarch64-pc-windows-msvc-v7.4.3.zip` |
-| DuckDB-Wasm | `lindera-duckdb-wasm_eh-v7.4.3.zip`（[DuckDB-Wasm](wasm.md) を参照） |
+| Linux、x86_64 | `lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip` |
+| Linux、ARM64 | `lindera-duckdb-aarch64-unknown-linux-gnu-v7.5.0.zip` |
+| macOS、Intel | `lindera-duckdb-x86_64-apple-darwin-v7.5.0.zip` |
+| macOS、Apple シリコン | `lindera-duckdb-aarch64-apple-darwin-v7.5.0.zip` |
+| Windows、x86_64 | `lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip` |
+| Windows、ARM64 | `lindera-duckdb-aarch64-pc-windows-msvc-v7.5.0.zip` |
+| DuckDB-Wasm | `lindera-duckdb-wasm_eh-v7.5.0.zip`（[DuckDB-Wasm](wasm.md) を参照） |
 
 Linux の x86_64 では、次のようにします。
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
-unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip
+unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip
 ```
 
 Windows の PowerShell では `curl.exe` と `tar` を使います。Windows PowerShell の `curl` は別のコマンドで、Windows には `unzip` がないためです。
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
-tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip
+tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip
 ```
 
 `lindera.duckdb_extension` の名前は変えないでください。DuckDB は、拡張の名前をファイル名から決めます。
@@ -118,7 +118,7 @@ WHERE extension_name = 'lindera';
 │ extension_name │ loaded  │ extension_version │
 │    varchar     │ boolean │      varchar      │
 ├────────────────┼─────────┼───────────────────┤
-│ lindera        │ true    │ v7.4.3            │
+│ lindera        │ true    │ v7.5.0            │
 └────────────────┴─────────┴───────────────────┘
 ```
 
@@ -139,6 +139,21 @@ FORCE INSTALL './lindera.duckdb_extension';
 ```
 
 どちらの場合も、DuckDB を再起動して `LOAD lindera;` を実行すると、新しいバージョンになります。[辞書](configuration.md#辞書のダウンロード)も、拡張と同じバージョンのものに替えてください。
+
+### 7.4.3 から 7.5.0 への更新
+
+次のどれかに当てはまるときは、テキストをトークンに分け直し、索引も作り直してください。
+
+- `byte_start` と `byte_end` を保存していて、設定ファイルに `character_filters` がある。7.4.3 までは、文字フィルターが 2 つ以上あると、テキストの終わりに近いトークンの位置が誤ることがありました。また、`<b>東京</b>` のタグのようにフィルターが取り除いた文字があると、その次のトークンの位置は、取り除いた文字の前から始まっていました。7.5.0 では後から始まります
+- SudachiDict を使っている。新しいリリースになり、一部の単語が変わりました
+- トークンフィルターの `lowercase` か `uppercase` を使っていて、テキストに `ǅ` のような、2 つの文字を 1 文字にまとめた文字がある。7.5.0 では、これらの文字も変換します
+- `resources/lindera.yml` を写して使っていて、[新しいもの](configuration.md#大文字と小文字記号の扱い)に替える
+
+それ以外のときは、トークンは変わりません。
+
+索引は、7.4.3 の README のコマンドではなく、[全文検索](full_text_search.md#索引の作成)にあるコマンドで作ってください。README のコマンドには `ignore` と `strip_accents` がありませんでした。`ignore` がないと、新しい `resources/lindera.yml` が書く数字を `fts` が取り除くので、「三十五本」のすべての単語を含む文書を検索しても「二本」が見つかります。
+
+設定ファイルに間違いがあると、7.4.3 は何も知らせずに無視していましたが、7.5.0 は[警告](configuration.md#設定ファイルの間違い)を出します。
 
 ## アンインストール
 

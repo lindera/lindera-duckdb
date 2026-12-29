@@ -7,18 +7,18 @@
 拡張と同じバージョンの [Lindera のリリース](https://github.com/lindera/lindera/releases)から辞書をダウンロードして展開します。IPADIC の例を示します。
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-unzip lindera-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+unzip lindera-ipadic-7.5.0.zip
 ```
 
 Windows の PowerShell では、次のようにします。
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-tar -xf lindera-ipadic-7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+tar -xf lindera-ipadic-7.5.0.zip
 ```
 
-展開すると、ディレクトリ `lindera-ipadic` ができます。リリースには次の辞書があり、ファイル名はどれも `<名前>-7.4.3.zip` です。
+展開すると、ディレクトリ `lindera-ipadic` ができます。リリースには次の辞書があり、ファイル名はどれも `<名前>-7.5.0.zip` です。
 
 | 名前 | 言語 | 辞書 | zip の大きさ | 展開後の大きさ |
 | --- | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ IPADIC は ASCII の記号に「検索」のような単語と同じ品詞を付
 - `lowercase` はテキストを分けた後に働きます。IPADIC には「Tシャツ」があり「tシャツ」はないので、「Tシャツ」は tシャツ に、「tシャツ」は t シャツ になり、互いに見つかりません。
 - 「€」や「♪」のようなほかの記号は、トークンとして残ります。
 
-7.4.3 までの `resources/lindera.yml` では、大文字と、これらの記号と、助数詞の付いた漢数字がそのまま残りました。このファイルを写して使っているときは、新しいものに替えた後に、トークンの列と索引を作り直してください。作り直しは、これらの変更をまとめて 1 回で済みます。
+7.4.3 までの `resources/lindera.yml` では、大文字と、これらの記号と、助数詞の付いた漢数字がそのまま残りました。このファイルを写して使っているときは、新しいものに替えた後に、トークンの列と索引を作り直してください。索引は、[全文検索](full_text_search.md#索引の作成)にあるコマンドで作ります。作り直しは、これらの変更をまとめて 1 回で済みます。
 
 ### ユーザー辞書
 
@@ -233,3 +233,15 @@ export LINDERA_CONFIG_FILE=/path/to/lindera.yml
 - 辞書、ユーザー辞書、モデルのファイルの変更は検知しません。置き換えた後は、DuckDB を再起動するか、設定ファイルを保存し直してください
 
 [全文検索](full_text_search.md)の索引には、作ったときの設定で分かち書きしたトークンが入っています。設定を変えたら、トークンの列と索引を作り直してください。
+
+## 設定ファイルの間違い
+
+Lindera は、知らないキーと、型の違う値の多くを無視して、プロセスの標準エラー出力に警告を書きます。たとえば `token_filters:` を `token_filter:` と書くと、クエリはフィルターなしで実行され、次の警告が出ます。
+
+```text
+Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+```
+
+警告は、`SET` のときではなく、そのファイルを使う最初のクエリで、1 つのプロセスにつき 1 回だけ出ます。DuckDB の CLI では画面に表示されます。アプリケーションでは、標準エラー出力の行き先を確かめてください。
+
+警告が示す箇所は直してください。Lindera 8.0.0 ではエラーになります。直すとトークンが変わることがあるので、その後にトークンの列と索引を作り直します。間違いの[一覧](https://lindera.github.io/lindera/ja/lindera-analysis/configuration.html#設定の書き間違い)は、Lindera のドキュメントにあります。

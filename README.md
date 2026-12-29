@@ -24,8 +24,8 @@ DuckDB's [`fts` extension](https://duckdb.org/docs/stable/core_extensions/full_t
 The extension needs DuckDB v2.0.1, and a dictionary. Download IPADIC, for Japanese:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-unzip lindera-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+unzip lindera-ipadic-7.5.0.zip
 ```
 
 Name the dictionary in a file `lindera.yml`:

@@ -114,7 +114,7 @@ configure: venv platform extension_version ## Make the venv of Python that the t
 # The paths are relative to the repository, where the tests run: an absolute path of Git Bash
 # (/d/a/...) is not a path that the extension can open on Windows. The example in examples/wasm
 # downloads the dictionaries of the version in its package.json, which has to be the same.
-LINDERA_VERSION ?= 7.4.3
+LINDERA_VERSION ?= 7.5.0
 LINDERA_DICTIONARY ?= ipadic
 DICTIONARY_ZIP := .tmp/lindera-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
 MODEL_ZIP := .tmp/lindera-dependency-$(LINDERA_DICTIONARY)-$(LINDERA_VERSION).zip
