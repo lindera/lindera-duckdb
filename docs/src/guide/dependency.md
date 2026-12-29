@@ -7,15 +7,15 @@ The token filter `japanese_dependency` groups the tokens of a Japanese sentence 
 The filter reads a model, which is made for one dictionary. For IPADIC:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
-unzip lindera-dependency-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-dependency-ipadic-7.5.0.zip
+unzip lindera-dependency-ipadic-7.5.0.zip
 ```
 
 In PowerShell on Windows:
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-dependency-ipadic-7.4.3.zip
-tar -xf lindera-dependency-ipadic-7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-dependency-ipadic-7.5.0.zip
+tar -xf lindera-dependency-ipadic-7.5.0.zip
 ```
 
 | Dictionary | Model |

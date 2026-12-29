@@ -10,7 +10,7 @@ The application turns off the default features of lindera-duckdb, which make the
 [dependencies]
 duckdb = { version = "=1.20001.0", features = ["bundled"] }
 lindera = "7.4"
-lindera-duckdb = { version = "7.4.3", default-features = false, features = ["static", "embed-ipadic"] }
+lindera-duckdb = { version = "7.5.0", default-features = false, features = ["static", "embed-ipadic"] }
 ```
 
 The features that embed a dictionary are those of [Embedded Dictionaries](embedded_dictionaries.md).

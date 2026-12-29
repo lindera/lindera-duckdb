@@ -24,9 +24,9 @@
 `make e2e-release` を 1 回実行した後は、ビルドなしでテストを実行し直せます。
 
 ```sh
-LINDERA_TEST_CONFIG_FILE=.tmp/lindera-ipadic-7.4.3.yml \
-LINDERA_TEST_DEPENDENCY_CONFIG_FILE=.tmp/lindera-dependency-ipadic-7.4.3.yml \
-LINDERA_TEST_SHARED_CONFIG_FILE=.tmp/lindera-shared-ipadic-7.4.3.yml \
+LINDERA_TEST_CONFIG_FILE=.tmp/lindera-ipadic-7.5.0.yml \
+LINDERA_TEST_DEPENDENCY_CONFIG_FILE=.tmp/lindera-dependency-ipadic-7.5.0.yml \
+LINDERA_TEST_SHARED_CONFIG_FILE=.tmp/lindera-shared-ipadic-7.5.0.yml \
 make test_release
 ```
 

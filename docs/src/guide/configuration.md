@@ -7,18 +7,18 @@
 Download a dictionary from the [release of Lindera](https://github.com/lindera/lindera/releases) whose version matches the extension, and unpack it. For IPADIC:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-unzip lindera-ipadic-7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+unzip lindera-ipadic-7.5.0.zip
 ```
 
 In PowerShell on Windows:
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-tar -xf lindera-ipadic-7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+tar -xf lindera-ipadic-7.5.0.zip
 ```
 
-The archive unpacks into the directory `lindera-ipadic`. The release has these dictionaries, each in an archive `<name>-7.4.3.zip`:
+The archive unpacks into the directory `lindera-ipadic`. The release has these dictionaries, each in an archive `<name>-7.5.0.zip`:
 
 | Name | Language | Dictionary | Archive | Unpacked |
 | --- | --- | --- | --- | --- |
@@ -177,7 +177,7 @@ These filters have limits:
 - `lowercase` runs after the text is split, and IPADIC has Tシャツ but not tシャツ: Tシャツ becomes tシャツ, and tシャツ becomes t シャツ, so neither finds the other.
 - Other symbols, such as € and ♪, stay tokens.
 
-Up to 7.4.3, `resources/lindera.yml` kept the case, these symbols, and the numbers in kanji that have a counter. If you use a copy of it, make the column of the tokens and the index again after changing to the new one. Once is enough for all of these changes.
+Up to 7.4.3, `resources/lindera.yml` kept the case, these symbols, and the numbers in kanji that have a counter. If you use a copy of it, make the column of the tokens and the index again after changing to the new one, with the command in [Full-Text Search](full_text_search.md#build-the-index). Once is enough for all of these changes.
 
 ### Add words of your own
 
@@ -233,3 +233,15 @@ The extension builds a tokenizer from a configuration file once, and shares it b
 - A change of the files of a dictionary, of a user dictionary, or of a model is not noticed. Restart DuckDB after replacing one, or save the configuration file again
 
 An index for a [full-text search](full_text_search.md) holds the tokens of the configuration that it was made with. Make the column and the index again after changing the configuration.
+
+## Mistakes in the file
+
+Lindera ignores a key that it does not know, and most values of the wrong type, and writes a warning to the standard error of the process. With `token_filter:` in place of `token_filters:`, the queries run without the filters, and the warning is:
+
+```text
+Warning: unknown key `token_filter` in the tokenizer configuration, which takes `segmenter`, `character_filters` and `token_filters`; it is ignored, and will be an error in v8.0.0
+```
+
+It comes with the first query that uses the file, and not with `SET`, and only once in a process. The DuckDB CLI shows it. In an application, look where its standard error goes.
+
+Correct what a warning names: Lindera 8.0.0 will fail for it. The correction can change the tokens, so make the column of the tokens and the index again after it. The [list of the mistakes](https://lindera.github.io/lindera/lindera-analysis/configuration.html#mistakes-in-a-configuration) is in the documentation of Lindera.

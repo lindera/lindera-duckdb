@@ -50,26 +50,26 @@ Each [release](https://github.com/lindera/lindera-duckdb/releases) has one archi
 
 | Platform | Archive |
 | --- | --- |
-| Linux, x86_64 | `lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip` |
-| Linux, ARM64 | `lindera-duckdb-aarch64-unknown-linux-gnu-v7.4.3.zip` |
-| macOS, Intel | `lindera-duckdb-x86_64-apple-darwin-v7.4.3.zip` |
-| macOS, Apple silicon | `lindera-duckdb-aarch64-apple-darwin-v7.4.3.zip` |
-| Windows, x86_64 | `lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip` |
-| Windows, ARM64 | `lindera-duckdb-aarch64-pc-windows-msvc-v7.4.3.zip` |
-| DuckDB-Wasm | `lindera-duckdb-wasm_eh-v7.4.3.zip`, see [DuckDB-Wasm](wasm.md) |
+| Linux, x86_64 | `lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip` |
+| Linux, ARM64 | `lindera-duckdb-aarch64-unknown-linux-gnu-v7.5.0.zip` |
+| macOS, Intel | `lindera-duckdb-x86_64-apple-darwin-v7.5.0.zip` |
+| macOS, Apple silicon | `lindera-duckdb-aarch64-apple-darwin-v7.5.0.zip` |
+| Windows, x86_64 | `lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip` |
+| Windows, ARM64 | `lindera-duckdb-aarch64-pc-windows-msvc-v7.5.0.zip` |
+| DuckDB-Wasm | `lindera-duckdb-wasm_eh-v7.5.0.zip`, see [DuckDB-Wasm](wasm.md) |
 
 For Linux on x86_64:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
-unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip
+unzip lindera-duckdb-x86_64-unknown-linux-gnu-v7.5.0.zip
 ```
 
 In PowerShell on Windows, call `curl.exe`, as `curl` is another command in Windows PowerShell, and unpack the archive with `tar`, as Windows has no `unzip`:
 
 ```powershell
-curl.exe -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
-tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.4.3.zip
+curl.exe -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip
+tar -xf lindera-duckdb-x86_64-pc-windows-msvc-v7.5.0.zip
 ```
 
 Do not rename `lindera.duckdb_extension`: DuckDB takes the name of the extension from the name of the file.
@@ -118,7 +118,7 @@ WHERE extension_name = 'lindera';
 │ extension_name │ loaded  │ extension_version │
 │    varchar     │ boolean │      varchar      │
 ├────────────────┼─────────┼───────────────────┤
-│ lindera        │ true    │ v7.4.3            │
+│ lindera        │ true    │ v7.5.0            │
 └────────────────┴─────────┴───────────────────┘
 ```
 
@@ -139,6 +139,21 @@ FORCE INSTALL './lindera.duckdb_extension';
 ```
 
 In both cases, restart DuckDB and run `LOAD lindera;` to use the new version. Then [get the dictionary](configuration.md#get-a-dictionary) of the same version as the extension.
+
+### From 7.4.3 to 7.5.0
+
+Tokenize your texts again, and make the index again, in these cases:
+
+- You keep `byte_start` and `byte_end`, and your configuration file has `character_filters`. Up to 7.4.3, the offsets of a token near the end of the text could be wrong with two or more character filters. After characters that a filter deleted, such as the tags in `<b>東京</b>`, a token started before them, and now starts after them
+- You use SudachiDict, which is a newer release, in which some of the words are different
+- You use the token filter `lowercase` or `uppercase`, and your texts have letters such as `ǅ`, which are two letters in one character. The filters change them now
+- You use a copy of `resources/lindera.yml`, and change to [the new one](configuration.md#ignore-case-and-symbols)
+
+In the other cases, the tokens stay the same.
+
+Make the index with the command in [Full-Text Search](full_text_search.md#build-the-index), and not with the one in the README of 7.4.3, which had neither `ignore` nor `strip_accents`. Without `ignore`, `fts` drops the digits that the new `resources/lindera.yml` writes: a search for all of the words of 三十五本 also finds 二本.
+
+A mistake in the configuration file, which 7.4.3 ignored without a word, now gives [a warning](configuration.md#mistakes-in-the-file).
 
 ## Uninstall
 

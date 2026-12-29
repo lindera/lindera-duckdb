@@ -13,7 +13,7 @@ await connection.query('INSTALL lindera FROM community');
 await connection.query('LOAD lindera');
 ```
 
-Or serve the extension from your own site. The archive `lindera-duckdb-wasm_eh-v7.4.3.zip` of a [release](https://github.com/lindera/lindera-duckdb/releases) has the file, `lindera.duckdb_extension.wasm`. It has no signature, so load it by its URL into a database that accepts unsigned extensions:
+Or serve the extension from your own site. The archive `lindera-duckdb-wasm_eh-v7.5.0.zip` of a [release](https://github.com/lindera/lindera-duckdb/releases) has the file, `lindera.duckdb_extension.wasm`. It has no signature, so load it by its URL into a database that accepts unsigned extensions:
 
 ```js
 await db.open({ allowUnsignedExtensions: true });
@@ -46,8 +46,8 @@ A web server of another origin has to allow the page to read its files (CORS). T
 [`examples/wasm`](https://github.com/lindera/lindera-duckdb/tree/main/examples/wasm) in the repository is a page that tokenizes text and searches it with `fts`, in the browser alone. It needs Node.js 22.12 or later. To run it with the extension of a release, unpack the archive in the root of the repository, and name the file in `LINDERA_EXTENSION`:
 
 ```sh
-curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.4.3/lindera-duckdb-wasm_eh-v7.4.3.zip
-unzip lindera-duckdb-wasm_eh-v7.4.3.zip
+curl -fsSL -O https://github.com/lindera/lindera-duckdb/releases/download/v7.5.0/lindera-duckdb-wasm_eh-v7.5.0.zip
+unzip lindera-duckdb-wasm_eh-v7.5.0.zip
 npm ci --prefix examples/wasm
 LINDERA_EXTENSION=lindera.duckdb_extension.wasm npm start --prefix examples/wasm
 ```
